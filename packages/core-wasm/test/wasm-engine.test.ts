@@ -28,6 +28,8 @@ function fakeExports(overrides: Partial<WasmExports> = {}): WasmExports {
     contrastBetween: () => fixtures.contrast,
     chameleonTheme: () => fixtures.chameleon,
     planeRgba: (_l, w, h) => new Uint8Array(w * h * 4).fill(7),
+    gamutCloud: (steps) => new Float32Array(steps ** 3 * 6),
+    mixLights: (text) => (text.includes('nope') ? fixtures.mixLightsBad : fixtures.mixLights),
     validateSettings: (text) => (text.includes('studio') ? fixtures.validateOk : fixtures.validateBad),
     defaultSettings: () => fixtures.defaults,
     settingsKeys: () => fixtures.keys,
@@ -122,5 +124,28 @@ describe('loadWasmEngine', () => {
     expect(init).toHaveBeenCalledOnce();
     expect(engine.kind).toBe('wasm');
     expect(engine.version()).toBe('0.0.1');
+  });
+});
+
+describe('color space and light mixing', () => {
+  const engine = createWasmEngine(fakeExports());
+
+  it('checks cloud steps and the returned size', () => {
+    expect(engine.gamutCloud(3).ok).toBe(true);
+    expect(engine.gamutCloud(1).ok).toBe(false);
+    expect(engine.gamutCloud(41).ok).toBe(false);
+    expect(engine.gamutCloud(2.5).ok).toBe(false);
+    const short = createWasmEngine(fakeExports({ gamutCloud: () => new Float32Array(5) }));
+    expect(short.gamutCloud(3).ok).toBe(false);
+  });
+
+  it('mixes lights from the real engine answer and reports errors by light', () => {
+    const mix = engine.mixLights([{ color: 'red', intensity: 1 }, { color: 'blue', intensity: 0.5 }]);
+    expect(mix.ok && mix.value.info.report.hex).toMatch(/^#FF00/);
+    expect(mix.ok && mix.value.clipped).toBe(false);
+    const bad = engine.mixLights([{ color: 'nope', intensity: 1 }]);
+    expect(!bad.ok && bad.error).toMatch(/light 1/);
+    expect(engine.mixLights([{ color: 'red', intensity: 5 }]).ok).toBe(false);
+    expect(engine.mixLights(Array.from({ length: 17 }, () => ({ color: 'red', intensity: 0.1 }))).ok).toBe(false);
   });
 });

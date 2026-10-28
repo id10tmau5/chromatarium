@@ -11,6 +11,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
+import type { Layout } from '@chromatarium/core-wasm';
 import { createStore, type Store } from '../app/store';
 
 /** A dismissible message shown above the content. */
@@ -32,6 +33,10 @@ export interface UiState {
   readonly tourReplay: boolean;
   /** True after "Skip tutorial" for this visit. */
   readonly tourDismissed: boolean;
+  /** A layout shown temporarily without changing the setting (demo mode). */
+  readonly layoutOverride: Layout | null;
+  /** True once someone picks a layout by hand while an override could apply. */
+  readonly overrideDeclined: boolean;
 }
 
 /** The store plus its actions. */
@@ -44,6 +49,12 @@ export interface UiService {
   markTourSeen(ids: readonly string[]): void;
   replayTour(): void;
   dismissTour(): void;
+  /** Shows a layout for now without changing the setting; null ends it. */
+  setLayoutOverride(layout: Layout | null): void;
+  /** Ends any override because a layout was picked by hand (it stays declined until reset). */
+  declineLayoutOverride(): void;
+  /** Ends the override and forgets any decline (leaving demo mode). */
+  resetLayoutOverride(): void;
   /**
    * Asks the element identified by `target` to take focus when it next
    * mounts. Used when an action replaces the element the user was on (each
@@ -63,6 +74,8 @@ export function createUiService(initialNotices: readonly Notice[] = []): UiServi
     tourSeen: [],
     tourReplay: false,
     tourDismissed: false,
+    layoutOverride: null,
+    overrideDeclined: false,
   });
   // Not part of the store: nothing renders from it.
   let focusRequest: string | null = null;
@@ -86,5 +99,8 @@ export function createUiService(initialNotices: readonly Notice[] = []): UiServi
     markTourSeen: (ids) => store.set((s) => ({ ...s, tourSeen: [...new Set([...s.tourSeen, ...ids])] })),
     replayTour: () => store.set((s) => ({ ...s, tourSeen: [], tourReplay: true, tourDismissed: false })),
     dismissTour: () => store.set((s) => ({ ...s, tourReplay: false, tourDismissed: true })),
+    setLayoutOverride: (layout) => store.set((s) => (s.layoutOverride === layout ? s : { ...s, layoutOverride: layout })),
+    declineLayoutOverride: () => store.set((s) => (s.layoutOverride === null && s.overrideDeclined ? s : { ...s, layoutOverride: null, overrideDeclined: true })),
+    resetLayoutOverride: () => store.set((s) => (s.layoutOverride === null && !s.overrideDeclined ? s : { ...s, layoutOverride: null, overrideDeclined: false })),
   };
 }

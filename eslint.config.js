@@ -67,6 +67,9 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs['recommended-latest'].rules,
       ...jsxA11y.flatConfigs.recommended.rules,
+      // role="application" is a focusable widget in ARIA (the 3D views take
+      // keyboard input), so it may carry tabIndex like tabpanel can.
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'application'], allowExpressionValues: true }],
     },
   },
 

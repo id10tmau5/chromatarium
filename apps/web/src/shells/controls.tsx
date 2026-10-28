@@ -15,7 +15,8 @@
 import type { Layout, Theme } from '@chromatarium/core-wasm';
 import { t, type MessageKey } from '@chromatarium/i18n';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ROUTE_NAMES, toHash, type RouteName } from '../app/routes';
+import { NAV_ROUTES, toHash, type RouteName } from '../app/routes';
+import { useEffectiveLayout } from '../theme/useTheme';
 import { useServices } from '../app/services';
 import { useStore } from '../app/store';
 
@@ -49,6 +50,8 @@ function LayoutIcon({ layout }: { layout: Layout }) {
 export function useSetLayout(): (layout: Layout) => void {
   const { settings, ui } = useServices();
   return (layout) => {
+    // Choosing a layout by hand ends any temporary one (demo mode) for this visit.
+    ui.declineLayoutOverride();
     const result = settings.set('ui.layout', layout);
     ui.announce(result.ok ? t('layout.changed', { name: t(`layout.${layout}`) }) : result.error);
   };
@@ -57,7 +60,7 @@ export function useSetLayout(): (layout: Layout) => void {
 /** The three-button layout switcher (hidden if the setting turns it off). */
 export function LayoutSwitcher() {
   const { settings, ui: uiService } = useServices();
-  const ui = useStore(settings.store, (s) => s.effective.ui);
+  const ui = { ...useStore(settings.store, (s) => s.effective.ui), layout: useEffectiveLayout() };
   const setLayout = useSetLayout();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   useEffect(() => {
@@ -133,9 +136,13 @@ export function ThemeButton() {
 }
 
 /** Route → its name message. */
-const ROUTE_LABEL: Readonly<Record<RouteName, MessageKey>> = {
+export const ROUTE_LABEL: Readonly<Record<RouteName, MessageKey>> = {
   lobby: 'route.lobby',
   picker: 'route.picker',
+  dive: 'route.dive',
+  shuffle: 'route.shuffle',
+  homing: 'route.homing',
+  demo: 'route.demo',
   settings: 'route.settings',
 };
 
@@ -144,7 +151,7 @@ export function NavLinks({ current, vertical = false }: { current: RouteName; ve
   return (
     <nav aria-label={t('nav.label')}>
       <ul className={`nav-links ${vertical ? 'nav-links--vertical' : ''}`}>
-        {ROUTE_NAMES.map((name) => (
+        {NAV_ROUTES.map((name) => (
           <li key={name}>
             <a className="nav-links__link" href={toHash({ name })} aria-current={current === name ? 'page' : undefined}>
               {t(ROUTE_LABEL[name])}
@@ -156,7 +163,7 @@ export function NavLinks({ current, vertical = false }: { current: RouteName; ve
   );
 }
 
-/** A disclosure menu with Shortcuts and Replay tutorial. */
+/** A disclosure menu with Shortcuts, Replay tutorial and Demo mode. */
 export function HelpMenu() {
   const { ui } = useServices();
   const [open, setOpen] = useState(false);
@@ -204,6 +211,11 @@ export function HelpMenu() {
             <button type="button" className="button button--quiet" onClick={() => choose(() => ui.replayTour())}>
               {t('help.replayTutorial')}
             </button>
+          </li>
+          <li>
+            <a className="button button--quiet" href={toHash({ name: 'demo' })} onClick={() => setOpen(false)}>
+              {t('help.demo')}
+            </a>
           </li>
         </ul>
       )}

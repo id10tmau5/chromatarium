@@ -22,10 +22,11 @@
 
 use chromatarium_config::{ConfigError, MAX_CONFIG_BYTES, Settings, parse_settings, path};
 use chromatarium_core::{
-    Color, ColorReport, ContrastLevel, HexCase, InputKind, Oklch, SplitMix64, contrast_level,
-    contrast_ratio, format, parse_color_detailed, random_color, relative_luminance,
+    Color, ColorReport, ContrastLevel, HexCase, InputKind, MAX_LIGHTS, Oklch, SplitMix64,
+    contrast_level, contrast_ratio, format, mix_lights as core_mix_lights, parse_color_detailed,
+    random_color, relative_luminance,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::chameleon::{self, ChameleonTheme};
 use crate::envelope::ApiError;
@@ -414,5 +415,95 @@ mod tests {
                 .message
                 .contains("__proto__")
         );
+    }
+}
+
+/// Longest light list accepted as JSON text (a few hundred bytes per light).
+pub const MAX_LIGHTS_TEXT: usize = 8 * 1024;
+
+/// One light for [`mix_lights`]: any color text and an intensity (0–4).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LightInput {
+    /// Color text, for example `"#FF0000"` or `"red"`.
+    pub color: String,
+    /// Brightness, 0 (off) to 4; 1 is full.
+    pub intensity: f64,
+}
+
+/// The mixed light and whether it was too bright to show exactly.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LightMixInfo {
+    /// The mix, described like any other color (gamut-mapped for display).
+    pub info: ColorInfo,
+    /// True when the lights add up to more than a screen can show.
+    pub clipped: bool,
+}
+
+/// Mixes colored lights additively (Light Lab). `text` is a JSON array of
+/// `{"color": "...", "intensity": n}`.
+///
+/// # Errors
+///
+/// [`ApiError`] for malformed JSON, too many lights, an unreadable color
+/// (naming which light), or an intensity out of range.
+pub fn mix_lights(text: &str, lowercase: bool) -> Result<LightMixInfo, ApiError> {
+    if text.len() > MAX_LIGHTS_TEXT {
+        return Err(ApiError::new(format!(
+            "the light list is larger than {MAX_LIGHTS_TEXT} bytes"
+        )));
+    }
+    let lights: Vec<LightInput> = serde_json::from_str(text)
+        .map_err(|e| ApiError::new(format!("the light list isn't valid: {e}")))?;
+    if lights.len() > MAX_LIGHTS {
+        return Err(ApiError::new(format!(
+            "at most {MAX_LIGHTS} lights can be mixed"
+        )));
+    }
+    let mut parsed = Vec::with_capacity(lights.len());
+    for (index, light) in lights.iter().enumerate() {
+        let color = parse_color_detailed(&light.color)
+            .map_err(|e| ApiError::new(format!("light {}: {e}", index + 1)))?
+            .color;
+        parsed.push((color, light.intensity));
+    }
+    let mix = core_mix_lights(&parsed).map_err(|e| ApiError::new(e.to_string()))?;
+    let hex = mix.color.to_srgb_gamut().to_srgb8();
+    let label = if lowercase {
+        hex.hex_lower()
+    } else {
+        hex.hex_upper()
+    };
+    Ok(LightMixInfo {
+        info: info(&label, None, mix.color, lowercase),
+        clipped: mix.clipped,
+    })
+}
+
+#[cfg(test)]
+mod mix_tests {
+    use super::mix_lights;
+
+    #[test]
+    fn mixes_and_explains_errors() {
+        let mix = mix_lights(
+            r##"[{"color":"red","intensity":1},{"color":"#00FF00","intensity":1}]"##,
+            false,
+        )
+        .unwrap();
+        assert_eq!(mix.info.report.hex, "#FFFF00");
+        assert!(!mix.clipped);
+        assert_eq!(mix_lights("[]", false).unwrap().info.report.hex, "#000000");
+        let bad = mix_lights(
+            r#"[{"color":"red","intensity":1},{"color":"nope","intensity":1}]"#,
+            false,
+        )
+        .unwrap_err();
+        assert!(bad.message.contains("light 2"), "{}", bad.message);
+        assert!(mix_lights(r#"[{"color":"red","intensity":9}]"#, false).is_err());
+        assert!(mix_lights(r#"[{"color":"red","intensity":1,"extra":1}]"#, false).is_err());
+        assert!(mix_lights("not json", false).is_err());
+        assert!(mix_lights(&"x".repeat(10_000), false).is_err());
     }
 }

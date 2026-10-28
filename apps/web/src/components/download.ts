@@ -2,10 +2,12 @@
 // Name:             download.ts
 // Author:           Rocky Cooper (id10tmau5)
 // Version:          0.0.1
-// Description:      Saves generated text (exports, settings files) as a
-//                   download, entirely in the browser. Nothing is uploaded.
+// Description:      Saves generated files (exports, settings files, demo
+//                   recordings) as downloads, entirely in the browser.
+//                   Nothing is uploaded.
 // Requirements:     A browser with Blob and URL.createObjectURL
-// Associated Files: OutputPanel.tsx, ../tools/settings/SettingsEditor.tsx
+// Associated Files: OutputPanel.tsx, ../tools/settings/SettingsEditor.tsx,
+//                   ../tools/demo/DemoView.tsx
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
@@ -20,6 +22,25 @@ const TYPES: Readonly<Record<string, string>> = {
 export function safeFileName(name: string): string {
   const cleaned = name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+/, '').slice(0, 80);
   return cleaned || 'chromatarium';
+}
+
+/** Offers a Blob (for example a video) as a file. Returns false if the browser refused. */
+export function downloadBlob(fileName: string, blob: Blob): boolean {
+  try {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = safeFileName(fileName);
+    link.rel = 'noopener';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    // Large files take a moment to start downloading; release the memory after.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Offers `text` as a file named `fileName`. Returns false if the browser refused. */

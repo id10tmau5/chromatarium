@@ -20,7 +20,7 @@ Each decision has an ID that code comments and docs can reference (for example "
 | ID | Decision | Status |
 |---|---|---|
 | D-001 | Name: Chromatarium, with one-word tool names | Accepted |
-| D-002 | Stack: Rust core, React + TypeScript web app, WGSL/GLSL shaders | Accepted |
+| D-002 | Stack: Rust core, React + TypeScript web app, WGSL/GLSL shaders | Accepted (3D part amended by D-034) |
 | D-003 | Split license: core MIT OR Apache-2.0, everything else AGPL-3.0 | Accepted |
 | D-004 | One Rust core plus a CLI, not multiple Rust UI frameworks | Accepted |
 | D-005 | Renderer: WebGPU first with WebGL2 fallback | Accepted |
@@ -45,6 +45,17 @@ Each decision has an ID that code comments and docs can reference (for example "
 | D-024 | Strict parsing: reject out-of-range and ambiguous input | Accepted |
 | D-025 | Settings defined as Rust types; schema and defaults generated | Accepted |
 | D-026 | Descriptive names are generated, not looked up | Accepted |
+| D-027 | `unsafe` allowed only in the WebAssembly crate's generated glue | Accepted |
+| D-028 | JSON envelopes across the WebAssembly boundary | Accepted |
+| D-029 | A test-only stub engine | Accepted |
+| D-030 | Hash routing and small external stores | Accepted |
+| D-031 | Content Security Policy on built pages | Accepted |
+| D-032 | Seeds fit in JavaScript numbers (≤ 2^53 − 1) | Accepted |
+| D-033 | Code scanning without the Security tab | Accepted |
+| D-034 | three.js WebGPURenderer driven directly, not react-three-fiber | Accepted |
+| D-035 | Light mixing in the core, in linear light | Accepted |
+| D-036 | Demo recorder on the device (MediaRecorder) | Accepted |
+| D-037 | 3D tools load on demand, with gzipped budgets | Accepted |
 
 ---
 
@@ -60,7 +71,7 @@ Each decision has an ID that code comments and docs can reference (for example "
 
 **Date:** 2026-10-27
 
-**Decision:** Color math in Rust, compiled to WebAssembly for the browser. UI in React with TypeScript (strict mode); 3D through three.js with react-three-fiber. Shaders in WGSL and GLSL.
+**Decision:** Color math in Rust, compiled to WebAssembly for the browser. UI in React with TypeScript (strict mode); 3D through three.js with react-three-fiber (superseded: three.js is driven directly, see D-034). Shaders in WGSL and GLSL.
 
 **Why:** Rust gives fast, deterministic math shared by the CLI, server and browser. React and R3F have by far the largest 3D ecosystem. TypeScript catches whole classes of bugs before runtime.
 
@@ -323,3 +334,35 @@ CodeQL limits pull-request results to the code the pull request changes (diff-in
 On pull requests, new findings at medium or above fail. On the default branch, a finding fails the run once, when its issue is opened, and later runs pass while the issue tracks it. Invalid acceptances, or a scanner that produced no results, always fail.
 
 **Why:** Code scanning needs a paid plan on private repositories, and without it the upload step fails every run while the findings go nowhere. The scans themselves are free; only the tracking was missing. Copying GitHub's rules (fingerprints, severity bands) means switching to the real Security tab later changes nothing about which findings match or how severe they are. Acceptances as reviewed files with expiry dates give a clearer audit trail than a dismiss button.
+
+### D-034: three.js WebGPURenderer, driven directly (not react-three-fiber)
+
+**Date:** 2026-10-28
+
+**Decision:** The 3D views use three.js's `WebGPURenderer` from `three/webgpu`, which uses WebGPU where it works and switches to its WebGL2 backend automatically. Scenes are built and animated in plain TypeScript (`apps/web/src/three/`); a small React component hosts the canvas. This replaces react-three-fiber, named in D-002.
+
+**Why:** `WebGPURenderer` gives D-005 (WebGPU first, WebGL2 fallback) with one scene description and node-based materials that compile to WGSL or GLSL as needed. Driving it directly keeps React out of the frame loop by construction, avoids react-three-fiber's WebGL-first defaults and about 40 KB of code, and keeps the camera, autopilot and coordinate math as pure functions that are tested without a GPU.
+
+### D-035: Light mixing in the core, in linear light
+
+**Date:** 2026-10-28
+
+**Decision:** Light Lab's mix is computed by `chromatarium-core::mix_lights`: each light's displayable color in linear sRGB, times its intensity (0–4), summed. A mix brighter than a screen can show is reported as clipped and gamut-mapped for display.
+
+**Why:** Light adds in linear light, not in hex values (half-intensity red is `#BC0000`, not `#800000`). Keeping the math in the core (D-011) means the CLI and any future tool give the same answer as the browser.
+
+### D-036: Demo recorder on the device
+
+**Date:** 2026-10-28
+
+**Decision:** Demo mode records with the browser's `MediaRecorder`: either the 3D canvas (`captureStream`, no prompt) or the whole tab (`getDisplayMedia`, the browser asks first). The format is the first the browser supports from WebM VP9, WebM VP8 and MP4 (Safari). The file is offered as a download; nothing is uploaded. The demo screen opens in the demo layout through a temporary override, so the layout setting is never changed; it is applied on opening (switching layouts rebuilds the screen, which would interrupt a tour or a canvas recording) and cleared on leaving.
+
+**Why:** It needs no server and no extra code, works in every supported browser, and repeats exactly because the tour comes from a seed (D-032).
+
+### D-037: The 3D tools load on demand
+
+**Date:** 2026-10-28
+
+**Decision:** Dive, Shuffle, Homing and demo mode are lazy-loaded, so three.js arrives only when a 3D screen opens. `scripts/check-bundle-size.mjs` enforces three gzipped budgets: startup JavaScript 250 KB, the largest on-demand chunk 300 KB, and the WebAssembly engine 150 KB.
+
+**Why:** The Lobby, Picker and Settings start quickly on slow connections; the 3D chunk (about 210 KB gzipped) is paid for only by people who use 3D.

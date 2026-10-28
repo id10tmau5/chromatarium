@@ -57,6 +57,18 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: 'goSettings', keys: ['Alt', '3'], description: 'shortcuts.goSettings', matches: (e) => e.altKey && e.code === 'Digit3' },
 ];
 
+/**
+ * Keys inside a focused 3D view, for the cheat sheet. The keys themselves
+ * live in three/rig.ts (STAGE_KEYS); a test keeps the two in step.
+ */
+export const STAGE_SHORTCUTS: readonly { readonly keys: readonly string[]; readonly description: MessageKey }[] = [
+  { keys: ['W', 'A', 'S', 'D'], description: 'shortcuts.stage.move' },
+  { keys: ['E', 'Q'], description: 'shortcuts.stage.lift' },
+  { keys: ['←', '→', '↑', '↓'], description: 'shortcuts.stage.turn' },
+  { keys: ['+', '−'], description: 'shortcuts.stage.zoom' },
+  { keys: ['Shift'], description: 'shortcuts.stage.shift' },
+];
+
 /** True when the key press belongs to a text field (shortcuts must not steal it). */
 export function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {

@@ -69,4 +69,12 @@ describe('createStubEngine', () => {
     const real = (JSON.parse(fixtures.keys) as { value: string[] }).value;
     expect([...engine.settingsKeys()]).toEqual([...real].sort());
   });
+
+  it('samples the color space and mixes lights', () => {
+    const cloud = engine.gamutCloud(3);
+    expect(cloud.ok && cloud.value.length).toBe(27 * 6);
+    const mix = engine.mixLights([{ color: '#FF0000', intensity: 1 }, { color: '#00FF00', intensity: 1 }]);
+    expect(mix.ok && mix.value.info.report.hex).toBe('#FFFF00');
+    expect(engine.mixLights([{ color: 'red', intensity: 2 }]).ok && true).toBe(true);
+  });
 });

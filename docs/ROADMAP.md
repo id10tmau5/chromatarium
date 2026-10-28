@@ -24,8 +24,8 @@ Built in five checkpoints. Each checkpoint is delivered as complete files plus a
 | 1 | Repository foundation | Folder framework, licenses, all docs, CI and security workflows, header and sign-off checks, minimal CLI | ✅ Done |
 | 2 | Color core + CLI | Conversions, parsing, names, nearest ANSI, ΔE, gamut mapping, opposite and inverse, random, reports and export, settings model and schema, validation, property and fuzz tests; CLI `convert`, `name`, `swatch`, `opposite`, `inverse`, `random`, `config` | ✅ Done |
 | 3 | Web shell | Core compiled to WebAssembly, Lobby, three layout shells and switcher, themes (light, dark, system, Chameleon), schema-driven settings editor with JSON review, 2D Picker (the accessible mode), output panel with copy and export (pulled forward), i18n, tutorial framework, browser and accessibility tests | ✅ Done |
-| 4 | Dive and autopilot | Dive (Fly mode) and Light Lab, autopilot engine with Shuffle and Homing, demo recorder | ⏳ Next |
-| 5 | Runtimes and review | Portable binary, Docker image, GitHub Pages, Cloudflare and Vercel configs, release workflow, full review pass | Planned |
+| 4 | Dive and autopilot | Dive (Fly mode) and Light Lab, autopilot engine with Shuffle and Homing, demo mode and recorder, WebGPU renderer with WebGL2 fallback | ✅ Done |
+| 5 | Runtimes and review | Portable binary, Docker image, GitHub Pages, Cloudflare and Vercel configs, release workflow, full review pass | ⏳ Next |
 
 ## Later releases
 

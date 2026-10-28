@@ -12,9 +12,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
-import { checkPlaneParams, err, ok, type Engine, type Result } from './engine';
+import { checkCloudSteps, checkLights, checkPlaneParams, err, FLOATS_PER_POINT, ok, type Engine, type Result } from './engine';
 import { isArrayOf, isColorInfo, isNumber, isRecord, isSettings, isString, parseEnvelope, type Guard } from './guards';
-import type { ChameleonTheme, ContrastInfo, ExportFormat, RandomColors, Settings } from './types';
+import type { ChameleonTheme, ContrastInfo, ExportFormat, LightMixInfo, RandomColors, Settings } from './types';
 
 /**
  * The functions wasm-bindgen generates (see crates/chromatarium-wasm/src/lib.rs).
@@ -29,6 +29,8 @@ export interface WasmExports {
   contrastBetween(a: string, b: string): string;
   chameleonTheme(input: string, dark: boolean): string;
   planeRgba(lightness: number, width: number, height: number, maxChroma: number): Uint8Array;
+  gamutCloud(steps: number): Float32Array;
+  mixLights(text: string, lowercase: boolean): string;
   validateSettings(text: string): string;
   defaultSettings(): string;
   settingsKeys(): string;
@@ -47,6 +49,8 @@ const isRandom: Guard<RandomColors> = (v): v is RandomColors =>
   isRecord(v) && isNumber(v['seed']) && isArrayOf(v['colors'], isString);
 const isTheme: Guard<ChameleonTheme> = (v): v is ChameleonTheme =>
   isRecord(v) && isRecord(v['tokens']) && isRecord(v['contrast']);
+const isLightMix: Guard<LightMixInfo> = (v): v is LightMixInfo =>
+  isRecord(v) && isColorInfo(v['info']) && typeof v['clipped'] === 'boolean';
 const isStringList: Guard<string[]> = (v): v is string[] => isArrayOf(v, isString);
 
 /**
@@ -96,6 +100,21 @@ export function createWasmEngine(wasm: WasmExports): Engine {
         return err('the color engine could not draw the color plane');
       }
       return ok(new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.length));
+    },
+    gamutCloud: (steps) => {
+      const invalid = checkCloudSteps(steps);
+      if (invalid) {
+        return invalid;
+      }
+      const points = wasm.gamutCloud(steps);
+      return points.length === steps ** 3 * FLOATS_PER_POINT ? ok(points) : err('the color engine could not sample the color space');
+    },
+    mixLights: (lights, lowercase = false) => {
+      const invalid = checkLights(lights);
+      if (invalid) {
+        return invalid;
+      }
+      return parseEnvelope(wasm.mixLights(JSON.stringify(lights.map(({ color, intensity }) => ({ color, intensity }))), lowercase), isLightMix);
     },
     validateSettings: (text): Result<Settings> => parseEnvelope(wasm.validateSettings(text), isSettings),
     defaultSettings: () => defaults.value,

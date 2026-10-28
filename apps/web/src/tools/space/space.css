@@ -1,0 +1,226 @@
+/*
+  ==============================================================================
+  Name:             space.css
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      Shared layout for the 3D tools (Dive, Light Lab, Shuffle,
+                    Homing, demo mode): header with mode links, intro,
+                    controls, color readout, Light Lab's light controls and
+                    the recorder.
+  Requirements:     None
+  Associated Files: ReticleReadout.tsx, ../dive/DiveView.tsx,
+                    ../dive/LightLab.tsx, ../demo/DemoView.tsx
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+*/
+
+.space-tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.space-tool__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.space-tool__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+}
+
+.space-tool__intro {
+  margin: 0;
+  max-width: 60rem;
+  color: var(--muted);
+}
+
+.space-tool__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.space-tool__status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: var(--text-sm);
+}
+
+.space-tool__backend {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.space-tool__stage {
+  min-width: 0;
+}
+
+.button--large {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  font-size: var(--text-md);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---- Mode links (Dive: Fly / Light Lab) -------------------------------------- */
+.segmented-links {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.segmented-links__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.segmented-links__link[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* ---- Color readout ------------------------------------------------------------ */
+.readout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: min(100%, 22rem);
+}
+
+.readout .label {
+  margin: 0;
+}
+
+.readout__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.readout__swatch {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.readout__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.readout__name,
+.readout__hex {
+  margin: 0;
+}
+
+.readout__hex {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* ---- Light Lab ------------------------------------------------------------------ */
+.lights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.light {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 12rem;
+}
+
+.light__legend {
+  padding: 0 var(--space-1);
+  font-weight: 600;
+}
+
+.light__row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.light__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.light__field .input {
+  width: 8.5rem;
+}
+
+.light__picker {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: none;
+}
+
+.light input[type='range'] {
+  accent-color: var(--accent);
+}
+
+/* ---- Homing and recorder ---------------------------------------------------------- */
+.homing {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 40rem;
+}
+
+.homing .input {
+  flex: 1;
+}
+
+.recorder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.recorder .label,
+.recorder .field__help {
+  margin: 0;
+}

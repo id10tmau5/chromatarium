@@ -95,6 +95,9 @@ export default defineConfig(({ mode }) => {
       // Never inline assets as data: URIs; every file stays a real file the
       // CSP can allow by origin.
       assetsInlineLimit: 0,
+      // The 3D chunk (three.js) is about 800 KB before compression. The real
+      // limits are gzipped budgets in scripts/check-bundle-size.mjs (D-037).
+      chunkSizeWarningLimit: 900,
       sourcemap: true,
     },
     test: {

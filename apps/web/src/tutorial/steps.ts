@@ -41,6 +41,12 @@ export const STEPS: readonly TourStep[] = [
   { id: 'input', since: '0.0.1', track: 'basic', route: 'picker', target: 'color-input', title: 'tour.input.title', body: 'tour.input.body' },
   { id: 'plane', since: '0.0.1', track: 'basic', route: 'picker', target: 'plane', title: 'tour.plane.title', body: 'tour.plane.body' },
   { id: 'output', since: '0.0.1', track: 'basic', route: 'picker', target: 'output-panel', title: 'tour.output.title', body: 'tour.output.body' },
+  { id: 'dive', since: '0.0.1', track: 'basic', route: 'dive', target: 'dive-stage', title: 'tour.dive.title', body: 'tour.dive.body' },
+  { id: 'dive-use', since: '0.0.1', track: 'basic', route: 'dive', target: 'dive-use', title: 'tour.diveUse.title', body: 'tour.diveUse.body' },
+  { id: 'light-lab', since: '0.0.1', track: 'basic', route: 'dive', target: 'light-lab', title: 'tour.light.title', body: 'tour.light.body' },
+  { id: 'shuffle', since: '0.0.1', track: 'basic', route: 'shuffle', target: 'shuffle-button', title: 'tour.shuffle.title', body: 'tour.shuffle.body' },
+  { id: 'homing', since: '0.0.1', track: 'basic', route: 'homing', target: 'homing-input', title: 'tour.homing.title', body: 'tour.homing.body' },
   { id: 'settings', since: '0.0.1', track: 'advanced', route: 'settings', target: 'settings-form', title: 'tour.settings.title', body: 'tour.settings.body' },
+  { id: 'demo', since: '0.0.1', track: 'advanced', route: 'demo', target: 'demo-controls', title: 'tour.demo.title', body: 'tour.demo.body' },
   { id: 'shortcuts', since: '0.0.1', track: 'advanced', route: 'any', target: 'help-menu', title: 'tour.shortcuts.title', body: 'tour.shortcuts.body' },
 ];

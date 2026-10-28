@@ -117,6 +117,14 @@ describe('App', () => {
     expect(screen.getByText('Switch to the next layout')).toBeInTheDocument();
   });
 
+  it('ends a temporary layout when leaving demo mode', () => {
+    const { services } = renderApp({ hash: '#/picker' });
+    act(() => services.ui.setLayoutOverride('glass'));
+    go('#/settings');
+    expect(services.ui.store.get().layoutOverride).toBeNull();
+    expect(document.documentElement.dataset['layout']).toBe('observatory');
+  });
+
   it('marks the stub engine on the page', () => {
     renderApp();
     expect(document.documentElement.dataset['engine']).toBe('stub');

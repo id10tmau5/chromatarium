@@ -16,6 +16,8 @@ import type {
   ColorInfo,
   ContrastInfo,
   ExportFormat,
+  LightInput,
+  LightMixInfo,
   RandomColors,
   Settings,
 } from './types';
@@ -72,6 +74,13 @@ export interface Engine {
   chameleon(input: string, dark: boolean): Result<ChameleonTheme>;
   /** RGBA pixels of the hue × chroma plane at one lightness. */
   plane(lightness: number, width: number, height: number, maxChroma: number): Result<Uint8ClampedArray>;
+  /**
+   * The sRGB color space as `steps`³ points in one batch: a flat array of
+   * `[L, a, b, r, g, b]` per point (OKLab, then sRGB 0–1). Steps 2–40.
+   */
+  gamutCloud(steps: number): Result<Float32Array>;
+  /** Mixes colored lights additively, as light adds (Light Lab). */
+  mixLights(lights: readonly LightInput[], lowercase?: boolean): Result<LightMixInfo>;
   /** Validates settings text; returns the complete effective settings. */
   validateSettings(text: string): Result<Settings>;
   /** The built-in default settings. */
@@ -110,6 +119,35 @@ export function checkPlaneParams(
   }
   if (!(maxChroma > 0 && maxChroma <= MAX_PLANE_CHROMA)) {
     return err(`max chroma must be above 0 and at most ${String(MAX_PLANE_CHROMA)}`);
+  }
+  return null;
+}
+
+/** Color-space sampling limits (match Rust `cloud::MIN_STEPS` / `MAX_STEPS`). */
+export const MIN_CLOUD_STEPS = 2;
+export const MAX_CLOUD_STEPS = 40;
+/** Floats per color-space point: L, a, b, r, g, b. */
+export const FLOATS_PER_POINT = 6;
+/** Light Lab limits (match Rust `MAX_LIGHTS` / `MAX_INTENSITY`). */
+export const MAX_LIGHTS = 16;
+export const MAX_INTENSITY = 4;
+
+/** Reusable: checks color-space steps for both implementations. */
+export function checkCloudSteps(steps: number): Err | null {
+  return Number.isInteger(steps) && steps >= MIN_CLOUD_STEPS && steps <= MAX_CLOUD_STEPS
+    ? null
+    : err(`the color space can be sampled with ${String(MIN_CLOUD_STEPS)} to ${String(MAX_CLOUD_STEPS)} steps per channel`);
+}
+
+/** Reusable: checks a light list for both implementations. */
+export function checkLights(lights: readonly LightInput[]): Err | null {
+  if (lights.length > MAX_LIGHTS) {
+    return err(`at most ${String(MAX_LIGHTS)} lights can be mixed`);
+  }
+  for (const [index, light] of lights.entries()) {
+    if (typeof light.color !== 'string' || !(light.intensity >= 0 && light.intensity <= MAX_INTENSITY)) {
+      return err(`light ${String(index + 1)} needs a color and an intensity from 0 to ${String(MAX_INTENSITY)}`);
+    }
   }
   return null;
 }

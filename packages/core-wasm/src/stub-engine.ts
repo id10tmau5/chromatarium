@@ -18,7 +18,7 @@
 // render and for UI tests to have predictable answers.
 
 import defaultsFile from '../../../config/chromatarium.config.json';
-import { checkPlaneParams, err, ok, type Engine, type Result } from './engine';
+import { checkCloudSteps, checkLights, checkPlaneParams, err, ok, type Engine, type Result } from './engine';
 import type { ColorInfo, ColorReport, ExportFormat, Oklch, Settings } from './types';
 
 /** A handful of named colors the stub recognizes. */
@@ -313,6 +313,42 @@ export function createStubEngine(): Engine {
         }
       }
       return ok(pixels);
+    },
+    gamutCloud: (steps) => {
+      const invalid = checkCloudSteps(steps);
+      if (invalid) {
+        return invalid;
+      }
+      const out = new Float32Array(steps ** 3 * 6);
+      let i = 0;
+      for (let r = 0; r < steps; r++) {
+        for (let g = 0; g < steps; g++) {
+          for (let b = 0; b < steps; b++) {
+            const unit = [r, g, b].map((v) => v / (steps - 1)) as [number, number, number];
+            const lch = rgbToOklch(unit.map((v) => v * 255));
+            const rad = (lch.h * Math.PI) / 180;
+            out.set([lch.l, lch.c * Math.cos(rad), lch.c * Math.sin(rad), ...unit], i);
+            i += 6;
+          }
+        }
+      }
+      return ok(out);
+    },
+    mixLights: (lights, lowercase = false) => {
+      const invalid = checkLights(lights);
+      if (invalid) {
+        return invalid;
+      }
+      const sum = [0, 0, 0];
+      for (const [index, light] of lights.entries()) {
+        const rgb = parseSubset(light.color);
+        if (!rgb) {
+          return err(`light ${String(index + 1)}: the test engine only reads hex codes and a few names`);
+        }
+        rgb.forEach((v, c) => (sum[c] = (sum[c] ?? 0) + decode(v / 255) * light.intensity));
+      }
+      const rgb = toRgb8(sum);
+      return ok({ info: info(hex(rgb, lowercase), rgb, rgbToOklch(rgb), false, lowercase), clipped: sum.some((v) => v > 1 + 1e-9) });
     },
     validateSettings: validate,
     defaultSettings: stubDefaults,

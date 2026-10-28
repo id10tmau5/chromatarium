@@ -7,7 +7,7 @@
 //                   all logic stays in natively tested code. Names are
 //                   camelCase on the JavaScript side.
 // Requirements:     Rust 1.85+ (edition 2024), wasm-bindgen 0.2.129
-// Associated Files: api.rs, envelope.rs, chameleon.rs, plane.rs, fixtures.rs,
+// Associated Files: api.rs, envelope.rs, chameleon.rs, plane.rs, cloud.rs, fixtures.rs,
 //                   ../../../packages/core-wasm/src/wasm-engine.ts
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
@@ -25,6 +25,7 @@
 
 pub mod api;
 pub mod chameleon;
+pub mod cloud;
 pub mod envelope;
 pub mod fixtures;
 pub mod plane;
@@ -83,6 +84,19 @@ pub fn plane_rgba(lightness: f64, width: u32, height: u32, max_chroma: f64) -> V
     plane::Plane::new(lightness, width, height, max_chroma)
         .map(|p| p.render())
         .unwrap_or_default()
+}
+
+/// The sRGB color space sampled `steps`³ times, as `[L, a, b, r, g, b]`
+/// per point (empty when `steps` is out of range).
+#[wasm_bindgen(js_name = gamutCloud)]
+pub fn gamut_cloud(steps: u32) -> Vec<f32> {
+    cloud::gamut_cloud(steps).unwrap_or_default()
+}
+
+/// Envelope with the additive mix of colored lights (Light Lab).
+#[wasm_bindgen(js_name = mixLights)]
+pub fn mix_lights(text: &str, lowercase: bool) -> String {
+    to_envelope(api::mix_lights(text, lowercase))
 }
 
 /// Envelope with the complete effective settings for settings text.
