@@ -1,0 +1,38 @@
+// =============================================================================
+// Name:             tsconfig.base.json
+// Author:           Rocky Cooper (id10tmau5)
+// Version:          0.0.1
+// Description:      Shared strict TypeScript settings. Every app and package
+//                   extends this file so the whole codebase follows one set of
+//                   type-safety rules. (tsconfig files allow comments.)
+// Requirements:     TypeScript 5.8 or newer
+// Associated Files: apps/*/tsconfig.json, packages/*/tsconfig.json
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// =============================================================================
+{
+  "compilerOptions": {
+    // ---- Output target -------------------------------------------------------
+    "target": "ES2022",                    // Supported by every browser in our matrix
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",          // Vite resolves imports, not Node
+    "jsx": "react-jsx",
+
+    // ---- Strictness: these catch real bugs, keep them all on -----------------
+    "strict": true,
+    "noUncheckedIndexedAccess": true,       // arr[i] is `T | undefined`; forces bounds checks
+    "exactOptionalPropertyTypes": true,     // `x?: T` cannot be set to undefined by accident
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "useUnknownInCatchVariables": true,     // catch (e) gives `unknown`, so errors get checked
+
+    // ---- Module hygiene -------------------------------------------------------
+    "verbatimModuleSyntax": true,           // type-only imports must say `import type`
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true                    // don't type-check third-party .d.ts files
+  }
+}

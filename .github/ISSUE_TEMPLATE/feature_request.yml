@@ -1,0 +1,59 @@
+# ==============================================================================
+# Name:             feature_request.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Issue form for feature ideas. Asks for the problem first
+#                   so ideas can be weighed against the roadmap.
+# Requirements:     GitHub issue forms
+# Associated Files: bug_report.yml, config.yml, ../../docs/ROADMAP.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+name: Feature idea
+description: Suggest a new tool, mode or improvement.
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem or goal, not just the solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How could Chromatarium help? Sketches and examples are welcome.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Which tool does this relate to?
+      options:
+        - New tool
+        - Lobby
+        - Dive
+        - Shuffle / Homing
+        - Lexicon
+        - Mirror
+        - Showroom
+        - Loom
+        - Facade
+        - Testbench
+        - QRaft
+        - Glyph
+        - Drift
+        - Chorus
+        - CLI
+        - Settings / layouts / themes
+        - Other
+
+  - type: textarea
+    id: accessibility
+    attributes:
+      label: Accessibility considerations
+      description: How would this work for keyboard, screen reader or reduced-motion users?

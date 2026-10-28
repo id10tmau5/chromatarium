@@ -1,0 +1,18 @@
+// =============================================================================
+// Name:             tsconfig.json
+// Author:           Rocky Cooper (id10tmau5)
+// Version:          0.0.1
+// Description:      TypeScript settings for the web app: the shared strict
+//                   base plus DOM, Vite client and test types.
+// Requirements:     TypeScript 6.0+
+// Associated Files: ../../tsconfig.base.json, vite.config.ts, src/env.d.ts
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// =============================================================================
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"]
+  },
+  "include": ["src", "e2e", "vite.config.ts", "playwright.config.ts", "../../packages/core-wasm/src/pkg-module.d.ts"]
+}

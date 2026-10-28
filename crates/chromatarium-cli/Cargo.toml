@@ -1,0 +1,43 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Manifest for chromatarium-cli, the `chromatarium`
+#                   terminal tool: convert, name, swatch, opposite, inverse,
+#                   random and config commands on top of chromatarium-core
+#                   and chromatarium-config.
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml
+# Associated Files: src/main.rs, src/cli.rs, src/exit.rs, src/input.rs,
+#                   src/output.rs, src/commands/, tests/cli.rs,
+#                   ../chromatarium-core/Cargo.toml, ../chromatarium-config/Cargo.toml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[package]
+name = "chromatarium-cli"
+description = "Command-line interface for Chromatarium: convert, name and preview colors in the terminal."
+license = "AGPL-3.0-or-later"
+# Not published to crates.io until the command set stabilizes.
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+# The installed command is `chromatarium`, not `chromatarium-cli`.
+[[bin]]
+name = "chromatarium"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+# Path dependencies inside the workspace; versions must match the workspace
+# version so a future publish resolves the same crates.
+chromatarium-core = { path = "../chromatarium-core", version = "0.0.1", features = ["serde"] }
+chromatarium-config = { path = "../chromatarium-config", version = "0.0.1" }
+clap.workspace = true
+serde_json.workspace = true

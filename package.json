@@ -1,0 +1,40 @@
+{
+  "name": "chromatarium-workspace",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Workspace root for the Chromatarium web app and TypeScript packages. JSON cannot hold comments; see docs/STYLE-GUIDE.md for the header exception.",
+  "author": "Rocky Cooper (id10tmau5)",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/id10tmau5/chromatarium.git"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10.16.0"
+  },
+  "scripts": {
+    "check:headers": "bash scripts/check-headers.sh",
+    "check:bundle": "node scripts/check-bundle-size.mjs",
+    "build:wasm": "pnpm --filter @chromatarium/core-wasm run build",
+    "lint": "pnpm -r --if-present run lint",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test",
+    "build": "pnpm build:wasm && pnpm --filter @chromatarium/web run build",
+    "build:stub": "pnpm --filter @chromatarium/web run build:stub",
+    "e2e": "pnpm --filter @chromatarium/web run e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "22.20.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "5.0.5"
+  },
+  "type": "module"
+}

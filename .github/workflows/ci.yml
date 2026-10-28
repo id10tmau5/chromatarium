@@ -1,0 +1,249 @@
+# ==============================================================================
+# Name:             ci.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Main CI workflow. Checks formatting, lints, tests on
+#                   Linux/Windows/macOS, docs, Rust supply chain (cargo-deny,
+#                   cargo-audit), file headers and DCO sign-offs, plus the web
+#                   app: a real WebAssembly build, unit tests, a performance
+#                   budget and browser tests in Chromium, Firefox and WebKit.
+# Requirements:     GitHub Actions
+# Associated Files: security.yml, ../../scripts/check-headers.sh,
+#                   ../../scripts/check-dco.sh, ../../deny.toml,
+#                   ../../rust-toolchain.toml, ../../scripts/check-bundle-size.mjs,
+#                   ../../apps/web/playwright.config.ts
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: every job gets a read-only token unless it asks for more.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older, still-running CI.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Warnings are errors in CI (lints are "warn" locally for fast iteration).
+  RUSTFLAGS: -D warnings
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # Detect which parts of the repo exist, so later jobs can switch on by
+  # themselves as checkpoints land (for example, the web app in checkpoint 3).
+  # ----------------------------------------------------------------------------
+  detect:
+    name: Detect project parts
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.parts.outputs.web }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: parts
+        name: Look for the web app
+        run: |
+          if [ -f apps/web/package.json ]; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ----------------------------------------------------------------------------
+  # Standard file headers on every file (see docs/STYLE-GUIDE.md).
+  # ----------------------------------------------------------------------------
+  headers:
+    name: File headers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check headers
+        run: bash scripts/check-headers.sh
+
+  # ----------------------------------------------------------------------------
+  # Formatting, lints and docs: once, on Linux.
+  # ----------------------------------------------------------------------------
+  rust-lint:
+    name: Rust format, lint, docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked
+      - name: Docs
+        run: cargo doc --workspace --no-deps --locked
+
+  # ----------------------------------------------------------------------------
+  # Tests on every OS the portable binary ships for.
+  # ----------------------------------------------------------------------------
+  rust-test:
+    name: Rust tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --workspace --locked
+
+  # ----------------------------------------------------------------------------
+  # Rust supply chain: known vulnerabilities, licenses, sources, bans.
+  # ----------------------------------------------------------------------------
+  rust-supply-chain:
+    name: Rust supply chain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain (from rust-toolchain.toml)
+        run: rustup toolchain install
+      - name: Install cargo-deny and cargo-audit (prebuilt binaries)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny,cargo-audit
+      - name: cargo deny (advisories, licenses, bans, sources)
+        run: cargo deny check
+      - name: cargo audit (RustSec advisories)
+        run: cargo audit
+
+  # ----------------------------------------------------------------------------
+  # Web app: lint, typecheck, unit tests, a REAL WebAssembly build, the
+  # performance budget and a dependency audit. Runs only once apps/web exists.
+  # ----------------------------------------------------------------------------
+  web:
+    name: Web app
+    needs: detect
+    if: needs.detect.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain + wasm32 target (from rust-toolchain.toml)
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-bindgen CLI (must equal the crate version in Cargo.lock)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.129
+      - uses: pnpm/action-setup@v4          # reads the version from package.json "packageManager"
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (lockfile must match exactly)
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit and component tests
+        run: pnpm test
+      - name: Build (real WebAssembly engine)
+        run: pnpm build
+      - name: Performance budget
+        run: pnpm check:bundle
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+      - name: Keep the build for the browser tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
+
+  # ----------------------------------------------------------------------------
+  # End-to-end tests of the real build in all three browser engines, with
+  # axe accessibility scans and a screenshot of every screen × layout × theme.
+  # ----------------------------------------------------------------------------
+  web-e2e:
+    name: Browser tests (${{ matrix.browser }})
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (lockfile must match exactly)
+        run: pnpm install --frozen-lockfile
+      - name: Fetch the build
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: Install the browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: pnpm --filter @chromatarium/web exec playwright install --with-deps "$BROWSER"
+      - name: Run browser tests
+        env:
+          E2E_BROWSERS: ${{ matrix.browser }}
+          E2E_EXPECT_ENGINE: wasm          # fail if the stub ever ships
+        run: pnpm e2e
+      - name: Keep the report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.browser }}
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 14
+
+  # ----------------------------------------------------------------------------
+  # DCO sign-off on every commit in a pull request (see CONTRIBUTING.md).
+  # ----------------------------------------------------------------------------
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0                   # full history so the commit range exists
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check sign-offs
+        # Values go through env, never inline into the script (injection safety).
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/check-dco.sh "$BASE_SHA" "$HEAD_SHA"

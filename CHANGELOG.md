@@ -1,0 +1,103 @@
+<!--
+  ==============================================================================
+  Name:             CHANGELOG.md
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      Human-readable history of every notable change, newest
+                    first. Format follows Keep a Changelog 1.1.0 and the
+                    project uses Semantic Versioning (three-part versions).
+  Requirements:     None
+  Associated Files: README.md, docs/ROADMAP.md, docs/STYLE-GUIDE.md
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+-->
+
+# Changelog
+
+All notable changes to Chromatarium are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, **Fixed** and **Security**. Each v0.0.1 checkpoint is recorded as it lands so the history stays readable.
+
+## [Unreleased]
+
+Work toward **0.0.1**.
+
+### Added (checkpoint 3: web shell)
+
+- **WebAssembly engine** (`chromatarium-wasm`): the color core and settings validator compiled for the browser, with a small JSON-envelope API (`{"ok":true,"value":…}` or `{"ok":false,"error":…,"issues":[…]}`) for analysis, OKLCH input, export, seeded random colors, WCAG 2 contrast, Chameleon themes, the color-plane image and every settings operation. Release builds are size-optimized.
+- **WCAG 2 contrast** in the core: relative luminance, contrast ratio and AA/AAA levels.
+- **Chameleon theme**: eight interface colors built from the current color, each nudged in OKLCH lightness until it meets its contrast target (text 7:1, secondary text and accent 4.5:1), tested for every seed in light and dark.
+- **`@chromatarium/core-wasm`**: typed TypeScript wrapper that shape-checks every reply from the engine, plus a test-only stub engine. A Rust test captures real engine replies into a shared fixtures file so the TypeScript side is tested against the exact output.
+- **`@chromatarium/i18n`**: every interface string in one typed English catalog, with placeholders.
+- **Web app** (`apps/web`, React 19 + Vite):
+  - **Lobby** with the tool catalog and a "continue with" shortcut.
+  - **Picker**: type any supported color, a hue × chroma color plane (keyboard-operable, out-of-gamut areas checkered), OKLCH sliders with exact number boxes, random, undo/redo (100 steps; continuous drags count as one), and shareable links (`#/picker?c=3A7F8C`).
+  - **Output panel** (pulled forward from checkpoint 4): every format with copy buttons, copy all, `.txt`/`.md`/`.json` export, nearest names and ANSI matches, and opposite/inverse swatches.
+  - **Settings editor**: a form generated from the JSON Schema showing where each value comes from (default, config file, saved, this visit) with per-setting reset; a JSON view that shows exactly what will change before applying; import and download of settings files. The engine validates every change.
+  - **Three layouts** (Observatory, Studio, Glass) switchable at any time from a three-button switcher or Alt+L; Glass panels become more opaque when contrast is low.
+  - **Themes**: system, light, dark and Chameleon.
+  - **Tutorial** framework: steps tagged by version so updates show only what's new; basic and advanced tracks; replay from Help.
+  - **Keyboard shortcuts** with a cheat sheet (`?`), screen-reader announcements, skip link, visible focus, reduced-motion support and a low-power mode.
+  - `chromatarium.config.json` beside the app sets site-wide defaults.
+- **Testing:** 58 unit and component tests on the stub engine; Playwright browser tests of the built app (startup without console errors, navigation, layouts, color entry, JSON review, tutorial) plus axe accessibility scans of every screen in every layout and color scheme; CI runs these in Chromium, Firefox and WebKit against the real WebAssembly build.
+- `scripts/check-bundle-size.mjs`: fails CI if startup JavaScript exceeds 250 KB or the engine exceeds 150 KB (gzipped).
+- ESLint 9 with type-aware rules, React hooks rules, jsx-a11y and bans on HTML-injection APIs and `eval`.
+
+### Changed (checkpoint 3)
+
+- `demo.seed` is limited to 2^53 − 1 so every seed survives the trip through JavaScript (D-032).
+- CI's web job installs the pinned Rust toolchain and wasm-bindgen CLI, builds the real engine, enforces the budget and runs the browser tests on all three engines.
+
+### Security (checkpoint 3)
+
+- Built pages carry a Content Security Policy that allows only the app's own files, plus `wasm-unsafe-eval` for WebAssembly; no inline scripts, no third-party requests (D-031).
+- Shared links accept only 3- or 6-digit hex; settings keys refuse `__proto__`, `constructor` and `prototype`; settings files and saved data are size-limited and re-validated before use.
+- Nothing is stored in the browser unless "Remember settings" is turned on.
+
+### Added (checkpoint 2: color engine, settings and CLI)
+
+- **Color engine** (`chromatarium-core`, zero required dependencies):
+  - One canonical color value (extended linear sRGB), converted on demand to sRGB, HSL, HSV, OKLab, OKLCH, CIELAB, Display P3 and approximate CMYK.
+  - Parser for hex (`#3A7F8C`, `#3a7`, no `#`), `rgb()`, `hsl()`, `oklch()`, `oklab()`, `color(display-p3 ...)`, `color(srgb ...)`, ANSI indexes (`ansi:30`), escape sequences (`\e[38;5;30m`, `\e[38;2;r;g;bm`) and the 148 CSS named colors. Strict by design: out-of-range values, alpha, 4/8-digit hex, `inf`/`nan` and inputs over 256 characters are rejected with messages that explain the fix; misspelled names get "did you mean" suggestions.
+  - CSS Color 4 gamut mapping (chroma reduction in OKLCH) for wide-gamut colors.
+  - ΔE OK (scaled ×100) and CIEDE2000, verified against the Sharma, Wu and Dalal reference pairs.
+  - Nearest ANSI 256 color (fixed entries 16–255) and nearest ANSI 16 color (xterm defaults), plus truecolor and 256-color escape sequences.
+  - Nearest CSS name and generated descriptive names ("Soft teal", "Light vivid orange").
+  - Opposite (OKLCH hue + 180°) and inverse (255 − RGB) colors.
+  - Seeded `SplitMix64` random colors, identical on every platform.
+  - `ColorReport` with `.txt` and `.md` export, and JSON through the optional `serde` feature. Markdown export escapes user input.
+- **Settings** (`chromatarium-config`): typed settings model (layout, theme, motion, output, tutorial, privacy, demo); partial settings files; validation that reports every problem at once; schema versioning with a migration path; dotted-key `get`/`set`/`unset` with typo suggestions; a 64 KiB size limit; rejection of `__proto__`, `constructor` and `prototype` keys; and generated `config/chromatarium.schema.json` and `config/chromatarium.config.json`, kept in sync by tests.
+- **CLI** (`chromatarium`): `convert`, `name`, `swatch`, `opposite`, `inverse`, `random` and `config` (`path`, `show`, `keys`, `get`, `set`, `unset`, `reset`, `validate`, `init`, `schema`). Text, Markdown and JSON output; `--output` export that never overwrites without `--force` and writes atomically; one color per line from stdin with `-`; `--color auto|always|never` with `NO_COLOR` support and truecolor/256-color detection; every input validated before any output.
+- **Testing:** 108 unit, integration and property tests (plus 1 exhaustive test run weekly); property-based tests (proptest) for the parser, formats, gamut mapping, distances and settings; an exhaustive test confirming all 16.7 million 8-bit colors round-trip through every CSS format; cargo-fuzz targets for the color parser and settings loader; a weekly `Fuzz` workflow running both.
+- `clippy.toml` (test allowances, color-science doc terms).
+
+### Changed (checkpoint 2)
+
+- OKLCH and OKLab output use 5 decimals. Property testing showed 4 decimals sent about 13,600 (OKLCH) and 41,000 (OKLab) colors back one step off; 5 decimals round-trips every color.
+- File headers and docs updated for the new crates; `*.proptest-regressions` files are exempt from the header check.
+
+### Added (checkpoint 1: repository foundation)
+
+- Monorepo layout: Cargo workspace for Rust crates and pnpm workspace for TypeScript, with a `README.md` in every top-level folder explaining what belongs there.
+- `chromatarium-core` crate (MIT OR Apache-2.0) with version identity and a strict three-part version parser.
+- `chromatarium-cli` crate (AGPL-3.0-or-later) providing the `chromatarium` command with `--help` and `--version`, consistent error messages, and documented exit codes (0 success, 1 failure, 2 usage).
+- Split licensing: `LICENSE` (AGPL-3.0) at the root; `LICENSE-MIT` and `LICENSE-APACHE` in the core crate.
+- Documentation: README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, and `docs/` ARCHITECTURE, ROADMAP, DECISIONS and STYLE-GUIDE.
+- Standard file header on every file, including an `SPDX-License-Identifier` line.
+- `scripts/check-headers.sh`: verifies every header field, that `Name` matches the file name, and that each file's license matches its folder.
+- `scripts/check-dco.sh`: verifies every commit in a pull request has a matching `Signed-off-by` line.
+- CI workflow: formatting, Clippy lints (pedantic, warnings as errors), tests on Linux, Windows and macOS, rustdoc, cargo-deny, cargo-audit, header checks, DCO checks, and a web job that switches on automatically once the web app exists.
+- Security workflow: CodeQL and OSV-Scanner on pushes, pull requests and a weekly schedule.
+- Dependabot for Cargo, npm and GitHub Actions; issue forms; pull request template; CODEOWNERS.
+- Tooling configs: pinned Rust 1.97.0 toolchain (with the WASM target), rustfmt, cargo-deny policy, strict shared TypeScript config, pnpm supply-chain hardening (3-day minimum release age, install scripts blocked, exact versions), EditorConfig, Git attributes and ignore rules.
+
+### Security
+
+- `unsafe` Rust is forbidden workspace-wide; panicking shortcuts (`unwrap`, `expect`, `panic!`) are lint errors outside tests.
+- Dependency license allow-list keeps copyleft code out of the permissive core.
+- Workflows run with read-only `GITHUB_TOKEN` permissions by default and pass untrusted values through environment variables rather than inline expressions.
+- Checkpoint 2: parsers fuzzed and property-tested to never panic; settings files size-limited and screened for prototype-pollution keys; CLI file writes refuse symlinks and folders, and never clobber existing files without `--force`.
+
+[Unreleased]: https://github.com/id10tmau5/chromatarium/commits/main

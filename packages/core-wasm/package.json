@@ -1,0 +1,20 @@
+{
+  "name": "@chromatarium/core-wasm",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Typed TypeScript wrapper around the Chromatarium color engine compiled to WebAssembly, plus a test-only stub engine. JSON cannot hold comments; see docs/STYLE-GUIDE.md for the header exception.",
+  "author": "Rocky Cooper (id10tmau5)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./stub": "./src/stub-engine.ts",
+    "./pkg": "./pkg/chromatarium_wasm.js"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  }
+}

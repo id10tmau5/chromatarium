@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+  ==============================================================================
+  Name:             index.html
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      The single page that hosts the Chromatarium app. A plain
+                    message shows until the color engine loads, and a
+                    <noscript> notice explains that the app needs JavaScript.
+  Requirements:     A current browser (see the README's support matrix)
+  Associated Files: src/main.tsx, vite.config.ts, public/favicon.svg
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+-->
+<html lang="en" data-layout="observatory" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Chromatarium: explore, convert and name colors. Fast, private and accessible." />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Chromatarium</title>
+  </head>
+  <body>
+    <div id="root"><p class="boot-message">Loading the color engine…</p></div>
+    <noscript><p class="boot-message">Chromatarium needs JavaScript to run. Turn it on, or use the <code>chromatarium</code> command-line tool.</p></noscript>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
