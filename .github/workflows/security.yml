@@ -177,6 +177,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # The script has no dependencies; skip setup-node's automatic pnpm
+          # cache (it would look for pnpm, which this job doesn't install).
+          package-manager-cache: false
       - name: Collect the results
         uses: actions/download-artifact@v4
         with:
