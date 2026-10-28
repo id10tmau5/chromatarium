@@ -55,6 +55,14 @@ export function severityRank(name) {
   return Math.max(0, SEVERITIES.indexOf(name));
 }
 
+/**
+ * SARIF message text with embedded links ("[was checked](1)", which point
+ * at related locations by number) reduced to their words.
+ */
+export function plainMessage(text) {
+  return String(text ?? '').replace(/\[([^\]]+)\]\(\d+\)/g, '$1');
+}
+
 /** Shortens text to `limit` characters on one line. */
 function oneLine(text, limit = MESSAGE_LIMIT) {
   const flat = String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -306,7 +314,7 @@ export function readSarif(documents, { root, readFile = (p) => readFileSync(p, '
           ruleId,
           ruleName: rule?.shortDescription?.text ?? rule?.name ?? ruleId,
           severity: severityOf(result, rule),
-          message: result.message?.text ?? rule?.shortDescription?.text ?? ruleId,
+          message: plainMessage(result.message?.text ?? rule?.shortDescription?.text ?? ruleId),
           help: rule?.help?.markdown ?? rule?.help?.text ?? rule?.fullDescription?.text ?? '',
           helpUri: rule?.helpUri ?? '',
           path,

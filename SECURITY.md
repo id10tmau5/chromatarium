@@ -78,6 +78,7 @@ These are enforced in code review and CI.
 - pnpm refuses package versions published less than 3 days ago and blocks dependency install scripts unless explicitly allowed.
 - Exact versions are pinned; Dependabot proposes updates, and CI must pass before any update merges.
 - Toolchains are pinned (`rust-toolchain.toml`, `.nvmrc`, `packageManager`).
+- Third-party GitHub Actions are pinned to a full commit hash (with the version in a comment), so a moved or hijacked tag can't change what runs; Dependabot updates the pins. GitHub's own `actions/*` and `github/codeql-action` are referenced by major version.
 
 **Code scanning**
 

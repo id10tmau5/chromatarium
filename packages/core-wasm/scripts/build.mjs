@@ -17,7 +17,7 @@
 // =============================================================================
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -98,9 +98,11 @@ function build() {
 
 /** Prints the generated module's raw and gzipped size. */
 function report() {
-  const wasm = join(outDir, 'chromatarium_wasm_bg.wasm');
-  const raw = statSync(wasm).size;
-  const gzip = gzipSync(readFileSync(wasm), { level: 9 }).length;
+  // Read once and measure the bytes, rather than checking the file and then
+  // reading it (which could see two different files).
+  const bytes = readFileSync(join(outDir, 'chromatarium_wasm_bg.wasm'));
+  const raw = bytes.length;
+  const gzip = gzipSync(bytes, { level: 9 }).length;
   console.log(`build:wasm: done. ${(raw / 1024).toFixed(1)} KiB raw, ${(gzip / 1024).toFixed(1)} KiB gzipped -> ${outDir}`);
 }
 

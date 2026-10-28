@@ -26,6 +26,7 @@ import {
   issueBody,
   lineHashes,
   normalizeUri,
+  plainMessage,
   planIssues,
   probeCodeScanning,
   readSarif,
@@ -142,6 +143,11 @@ describe('normalizeUri', () => {
     expect(normalizeUri('file:///etc/passwd', ROOT)).toBeNull();
     expect(normalizeUri('https://example.com/x', ROOT)).toBeNull();
     expect(normalizeUri(undefined, ROOT)).toBeNull();
+  });
+
+  it('reduces SARIF message links to words', () => {
+    expect(plainMessage('The file may have changed since it [was checked](1).')).toBe('The file may have changed since it was checked.');
+    expect(plainMessage('see [docs](https://x)')).toBe('see [docs](https://x)');
   });
 
   it('names tools', () => {

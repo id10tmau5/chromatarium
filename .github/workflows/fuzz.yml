@@ -57,7 +57,7 @@ jobs:
       - name: Install nightly Rust (fuzzing needs sanitizer support)
         run: rustup toolchain install nightly --profile minimal
       - name: Install cargo-fuzz (prebuilt)
-        uses: taiki-e/install-action@v2
+        uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
         with:
           tool: cargo-fuzz
       - name: Validate the requested duration
@@ -99,6 +99,6 @@ jobs:
           persist-credentials: false
       - name: Install pinned toolchain (from rust-toolchain.toml)
         run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Run the ignored exhaustive test
         run: cargo test --release --locked -p chromatarium-core --test properties -- --ignored
