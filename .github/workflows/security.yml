@@ -1,0 +1,224 @@
+# ==============================================================================
+# Name:             security.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Security scanning: CodeQL static analysis (workflows, and
+#                   JavaScript/TypeScript once the web app exists) and
+#                   OSV-Scanner for known vulnerabilities in every lockfile.
+#                   Runs on pushes, pull requests and weekly, so newly
+#                   disclosed vulnerabilities are caught without new commits.
+#                   Works with or without GitHub's Security tab (D-033):
+#                   when code scanning is available, results go there; when
+#                   it isn't (private repositories without Code Security),
+#                   scripts/security-report.mjs does the same jobs with run
+#                   summaries, annotations, a pull-request comment, reviewed
+#                   acceptances and one GitHub issue per finding.
+# Requirements:     GitHub Actions; Issues enabled on the repository
+# Associated Files: ci.yml, ../../scripts/security-report.mjs,
+#                   ../security-accepted.json, ../../osv-scanner.toml,
+#                   ../../SECURITY.md, ../dependabot.yml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 7 * * 1"         # Mondays 07:23 UTC (off the hour to avoid queue spikes)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the older scan. Default-branch runs
+# are never cancelled mid-way, because they update the tracking issues.
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # What to scan, and where results can go.
+  # ----------------------------------------------------------------------------
+  detect:
+    name: Detect languages and code scanning
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: read      # only to ask whether code scanning is available
+    outputs:
+      languages: ${{ steps.langs.outputs.languages }}
+      code-scanning: ${{ steps.probe.outputs.available }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: langs
+        name: Choose CodeQL languages
+        run: |
+          # "actions" scans our own workflow files for injection and
+          # permission problems; it always applies.
+          if [ -f apps/web/package.json ]; then
+            echo 'languages=["actions","javascript-typescript"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'languages=["actions"]' >> "$GITHUB_OUTPUT"
+          fi
+      - id: probe
+        name: Is GitHub code scanning available?
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/security-report.mjs probe
+
+  # ----------------------------------------------------------------------------
+  # CodeQL static analysis. Uploads to the Security tab only when available;
+  # the SARIF file is always kept for the report job.
+  # ----------------------------------------------------------------------------
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write     # used only when code scanning is available
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.detect.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+          upload: ${{ needs.detect.outputs.code-scanning == 'true' && 'always' || 'never' }}
+          output: sarif-out
+      - name: Keep the results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-codeql-${{ matrix.language }}
+          path: sarif-out/*.sarif
+          if-no-files-found: error
+          retention-days: 30
+
+  # ----------------------------------------------------------------------------
+  # OSV-Scanner: known vulnerabilities in Cargo.lock and pnpm-lock.yaml (and
+  # the fuzz crates' lockfiles). Reviewed exceptions live in osv-scanner.toml.
+  # ----------------------------------------------------------------------------
+  osv:
+    name: OSV-Scanner
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write     # used only when code scanning is available
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Scan lockfiles
+        id: scan
+        # Exit code 1 means "vulnerabilities found"; the report job decides
+        # what that means, so the scan itself doesn't fail the job here.
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@9a498708959aeaef5ef730655706c5a1df1edbc2 # v2.3.8
+        with:
+          scan-args: |-
+            --format=sarif
+            --output=osv.sarif
+            --config=osv-scanner.toml
+            --recursive
+            ./
+      - name: Check the scanner produced results
+        run: |
+          if [ ! -s osv.sarif ]; then
+            echo "::error title=OSV-Scanner::No SARIF output; the scanner failed to run."
+            exit 1
+          fi
+      - name: Send to the Security tab (when available)
+        if: needs.detect.outputs.code-scanning == 'true'
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: osv.sarif
+          category: osv-scanner
+      - name: Keep the results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarif-osv
+          path: osv.sarif
+          retention-days: 30
+
+  # ----------------------------------------------------------------------------
+  # The report: summary, annotations, PR comment, tracking issues, pass/fail.
+  # Runs even when a scanner job failed, so the failure is reported clearly.
+  # ----------------------------------------------------------------------------
+  report:
+    name: Security report
+    needs: [detect, codeql, osv]
+    if: ${{ !cancelled() && needs.detect.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write              # one tracking issue per finding
+      pull-requests: write       # the sticky summary comment
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # The script has no dependencies; skip setup-node's automatic pnpm
+          # cache (it would look for pnpm, which this job doesn't install).
+          package-manager-cache: false
+      - name: Collect the results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sarif-*
+          path: sarif
+      - name: Report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Values reach the script through env, never inline in the shell.
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+          CODE_SCANNING: ${{ needs.detect.outputs.code-scanning }}
+        run: |
+          # Security tab available: it tracks alerts, so only summarize.
+          # Pull request: compare with tracked issues, comment, annotate.
+          # Default branch (push, schedule, manual): keep issues in sync.
+          if [ "$CODE_SCANNING" = "true" ]; then
+            mode=report
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            mode=pr
+          elif [ "$REF" = "$DEFAULT_REF" ]; then
+            mode=main
+          else
+            mode=report
+          fi
+          node scripts/security-report.mjs report \
+            --mode "$mode" \
+            --sarif-dir sarif \
+            --accepted .github/security-accepted.json \
+            --fail-on medium \
+            --issue-cap 20 \
+            --expect codeql,osv \
+            --out-dir security-report
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: security-report
+          if-no-files-found: ignore
+          retention-days: 30

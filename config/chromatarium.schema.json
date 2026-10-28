@@ -1,0 +1,469 @@
+{
+  "$defs": {
+    "AutoToggle": {
+      "description": "On, off, or decide automatically.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "Decide automatically.",
+          "type": "string"
+        },
+        {
+          "const": "on",
+          "description": "Always on.",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "Always off.",
+          "type": "string"
+        }
+      ]
+    },
+    "DemoSettings": {
+      "additionalProperties": false,
+      "description": "Demo mode (the self-running showcase used for recordings).",
+      "properties": {
+        "colorCount": {
+          "default": 5,
+          "description": "How many colors the demo visits (1 to 20).",
+          "format": "uint8",
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout",
+          "default": "glass",
+          "description": "Layout used while the demo runs."
+        },
+        "seed": {
+          "default": 1,
+          "description": "Random seed. The same seed always plays the same colors, so\nrecordings are repeatable. 0 to 9007199254740991.",
+          "format": "uint64",
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "ExportFormat": {
+      "description": "Export file format.",
+      "oneOf": [
+        {
+          "const": "txt",
+          "description": "Plain text (`.txt`).",
+          "type": "string"
+        },
+        {
+          "const": "md",
+          "description": "Markdown (`.md`).",
+          "type": "string"
+        },
+        {
+          "const": "json",
+          "description": "JSON (`.json`).",
+          "type": "string"
+        }
+      ]
+    },
+    "HexCaseSetting": {
+      "description": "Hex code letter case.",
+      "oneOf": [
+        {
+          "const": "upper",
+          "description": "`#3A7F8C`.",
+          "type": "string"
+        },
+        {
+          "const": "lower",
+          "description": "`#3a7f8c`.",
+          "type": "string"
+        }
+      ]
+    },
+    "Language": {
+      "description": "Interface language. English only in 0.0.1; more arrive with translations.",
+      "oneOf": [
+        {
+          "const": "en",
+          "description": "English.",
+          "type": "string"
+        }
+      ]
+    },
+    "Layout": {
+      "description": "A screen layout (D-008).",
+      "oneOf": [
+        {
+          "const": "observatory",
+          "description": "Calm, dark stage with one side panel (default).",
+          "type": "string"
+        },
+        {
+          "const": "studio",
+          "description": "Dense panels, faders and a status bar.",
+          "type": "string"
+        },
+        {
+          "const": "glass",
+          "description": "Full-screen 3D with translucent floating panels.",
+          "type": "string"
+        }
+      ]
+    },
+    "MotionSettings": {
+      "additionalProperties": false,
+      "description": "Animation and performance.",
+      "properties": {
+        "lowPower": {
+          "$ref": "#/$defs/AutoToggle",
+          "default": "auto",
+          "description": "Low-power mode: fewer particles, no blur, 30 fps cap. \"auto\" turns\nit on where the browser reports battery saver."
+        },
+        "reduceMotion": {
+          "$ref": "#/$defs/SystemToggle",
+          "default": "system",
+          "description": "Reduce motion: \"system\" follows your operating system setting."
+        },
+        "skipAnimations": {
+          "default": false,
+          "description": "Skip the animated fly-through and jump straight to results.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "OutputFormat": {
+      "description": "A color code shown in the output panel.",
+      "oneOf": [
+        {
+          "const": "hex",
+          "description": "Hex code.",
+          "type": "string"
+        },
+        {
+          "const": "rgb",
+          "description": "`rgb()`.",
+          "type": "string"
+        },
+        {
+          "const": "hsl",
+          "description": "`hsl()`.",
+          "type": "string"
+        },
+        {
+          "const": "hsv",
+          "description": "HSV.",
+          "type": "string"
+        },
+        {
+          "const": "oklch",
+          "description": "`oklch()`.",
+          "type": "string"
+        },
+        {
+          "const": "oklab",
+          "description": "`oklab()`.",
+          "type": "string"
+        },
+        {
+          "const": "cielab",
+          "description": "CIELAB.",
+          "type": "string"
+        },
+        {
+          "const": "displayP3",
+          "description": "`color(display-p3 ...)`.",
+          "type": "string"
+        },
+        {
+          "const": "cmyk",
+          "description": "Approximate CMYK.",
+          "type": "string"
+        },
+        {
+          "const": "ansi256",
+          "description": "Nearest ANSI 256-color index.",
+          "type": "string"
+        },
+        {
+          "const": "ansi16",
+          "description": "Nearest ANSI 16-color index.",
+          "type": "string"
+        },
+        {
+          "const": "escape",
+          "description": "Terminal escape sequences.",
+          "type": "string"
+        },
+        {
+          "const": "name",
+          "description": "Nearest name and description.",
+          "type": "string"
+        }
+      ]
+    },
+    "OutputSettings": {
+      "additionalProperties": false,
+      "description": "Color codes, copying and exporting.",
+      "properties": {
+        "defaultExport": {
+          "$ref": "#/$defs/ExportFormat",
+          "default": "md",
+          "description": "File format chosen first when exporting."
+        },
+        "formats": {
+          "default": [
+            "hex",
+            "rgb",
+            "hsl",
+            "hsv",
+            "oklch",
+            "oklab",
+            "cielab",
+            "displayP3",
+            "cmyk",
+            "ansi256",
+            "ansi16",
+            "escape",
+            "name"
+          ],
+          "description": "Which codes to show, in this order. At least one, no duplicates.",
+          "items": {
+            "$ref": "#/$defs/OutputFormat"
+          },
+          "type": "array"
+        },
+        "hexCase": {
+          "$ref": "#/$defs/HexCaseSetting",
+          "default": "upper",
+          "description": "Letter case for hex codes."
+        }
+      },
+      "type": "object"
+    },
+    "PrivacySettings": {
+      "additionalProperties": false,
+      "description": "Privacy and storage. Everything here is off by default.",
+      "properties": {
+        "allowGoogleFonts": {
+          "default": false,
+          "description": "Let Glyph load fonts from Google Fonts. This sends your IP address\nto Google; bundled fonts work without it.",
+          "type": "boolean"
+        },
+        "rememberSettings": {
+          "default": false,
+          "description": "Keep settings in this browser between visits. When off, settings\nlast only for the current session.",
+          "type": "boolean"
+        },
+        "telemetry": {
+          "default": false,
+          "description": "Send anonymous usage statistics to the host's self-hosted analytics.\nOnly works in builds compiled with an analytics adapter.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "SystemToggle": {
+      "description": "On, off, or follow the operating system.",
+      "oneOf": [
+        {
+          "const": "system",
+          "description": "Follow the operating system setting.",
+          "type": "string"
+        },
+        {
+          "const": "on",
+          "description": "Always on.",
+          "type": "string"
+        },
+        {
+          "const": "off",
+          "description": "Always off.",
+          "type": "string"
+        }
+      ]
+    },
+    "Theme": {
+      "description": "A color theme.",
+      "oneOf": [
+        {
+          "const": "system",
+          "description": "Follow the operating system.",
+          "type": "string"
+        },
+        {
+          "const": "light",
+          "description": "Always light.",
+          "type": "string"
+        },
+        {
+          "const": "dark",
+          "description": "Always dark.",
+          "type": "string"
+        },
+        {
+          "const": "chameleon",
+          "description": "Built from your chosen color.",
+          "type": "string"
+        }
+      ]
+    },
+    "TutorialSettings": {
+      "additionalProperties": false,
+      "description": "Guided tutorials.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Show tutorial hints.",
+          "type": "boolean"
+        },
+        "lastSeenVersion": {
+          "default": "0.0.0",
+          "description": "Last version whose features you have seen. Hints appear only for\nfeatures newer than this. Format: MAJOR.MINOR.PATCH.",
+          "type": "string"
+        },
+        "track": {
+          "$ref": "#/$defs/TutorialTrack",
+          "default": "basic",
+          "description": "Which tutorial to show: basic or advanced."
+        }
+      },
+      "type": "object"
+    },
+    "TutorialTrack": {
+      "description": "Which tutorial to show.",
+      "oneOf": [
+        {
+          "const": "basic",
+          "description": "The essentials.",
+          "type": "string"
+        },
+        {
+          "const": "advanced",
+          "description": "Every feature, including power-user ones.",
+          "type": "string"
+        }
+      ]
+    },
+    "UiSettings": {
+      "additionalProperties": false,
+      "description": "Look and layout.",
+      "properties": {
+        "language": {
+          "$ref": "#/$defs/Language",
+          "default": "en",
+          "description": "Interface language."
+        },
+        "layout": {
+          "$ref": "#/$defs/Layout",
+          "default": "observatory",
+          "description": "Screen layout: observatory (calm, default), studio (dense, pro panels)\nor glass (full-screen 3D with floating panels)."
+        },
+        "showLayoutSwitcher": {
+          "default": true,
+          "description": "Show the three-button layout switcher. The keyboard shortcut still\nworks when hidden.",
+          "type": "boolean"
+        },
+        "theme": {
+          "$ref": "#/$defs/Theme",
+          "default": "system",
+          "description": "Color theme. \"chameleon\" builds the interface colors from your\nchosen color, with readable contrast guaranteed."
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "All Chromatarium settings.",
+  "properties": {
+    "$schema": {
+      "description": "Optional path or URL of this file's JSON Schema, so editors such as\nVS Code can offer autocomplete and validation.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "demo": {
+      "$ref": "#/$defs/DemoSettings",
+      "default": {
+        "colorCount": 5,
+        "layout": "glass",
+        "seed": 1
+      },
+      "description": "Demo mode (the self-running showcase used for recordings)."
+    },
+    "motion": {
+      "$ref": "#/$defs/MotionSettings",
+      "default": {
+        "lowPower": "auto",
+        "reduceMotion": "system",
+        "skipAnimations": false
+      },
+      "description": "Animation and performance."
+    },
+    "output": {
+      "$ref": "#/$defs/OutputSettings",
+      "default": {
+        "defaultExport": "md",
+        "formats": [
+          "hex",
+          "rgb",
+          "hsl",
+          "hsv",
+          "oklch",
+          "oklab",
+          "cielab",
+          "displayP3",
+          "cmyk",
+          "ansi256",
+          "ansi16",
+          "escape",
+          "name"
+        ],
+        "hexCase": "upper"
+      },
+      "description": "Color codes, copying and exporting."
+    },
+    "privacy": {
+      "$ref": "#/$defs/PrivacySettings",
+      "default": {
+        "allowGoogleFonts": false,
+        "rememberSettings": false,
+        "telemetry": false
+      },
+      "description": "Privacy and storage. Everything here is off by default."
+    },
+    "schemaVersion": {
+      "default": 1,
+      "description": "Format version of this file. Managed automatically; do not edit.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "tutorial": {
+      "$ref": "#/$defs/TutorialSettings",
+      "default": {
+        "enabled": true,
+        "lastSeenVersion": "0.0.0",
+        "track": "basic"
+      },
+      "description": "Guided tutorials."
+    },
+    "ui": {
+      "$ref": "#/$defs/UiSettings",
+      "default": {
+        "language": "en",
+        "layout": "observatory",
+        "showLayoutSwitcher": true,
+        "theme": "system"
+      },
+      "description": "Look and layout."
+    }
+  },
+  "title": "Chromatarium settings",
+  "type": "object"
+}

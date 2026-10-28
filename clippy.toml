@@ -1,0 +1,20 @@
+# ==============================================================================
+# Name:             clippy.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Clippy settings. Lets tests use unwrap/expect/panic (a
+#                   failing test SHOULD stop loudly) while the workspace lints
+#                   in Cargo.toml keep them banned in real code.
+# Requirements:     Clippy (installed via rust-toolchain.toml)
+# Associated Files: Cargo.toml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+
+# Color-science terms written in their standard capitalization. Without this,
+# the pedantic doc_markdown lint wants `OKLab` in backticks like code.
+# ".." keeps Clippy's built-in list as well.
+doc-valid-idents = ["OKLab", "OKLCH", "CIELAB", "CIEDE2000", "SplitMix64", "WebAssembly", ".."]

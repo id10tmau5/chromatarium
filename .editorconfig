@@ -1,0 +1,35 @@
+# ==============================================================================
+# Name:             .editorconfig
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Editor-agnostic whitespace rules (indent style, charset,
+#                   final newline) honored by VS Code, JetBrains, Vim, etc.
+# Requirements:     An editor with EditorConfig support
+# Associated Files: rustfmt.toml, .gitattributes
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.rs]
+indent_size = 4
+max_line_length = 100
+
+[*.{ps1,psm1}]
+indent_size = 4
+end_of_line = crlf
+
+[*.md]
+# Two trailing spaces are a Markdown line break; don't strip them.
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab

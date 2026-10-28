@@ -1,0 +1,37 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Manifest for chromatarium-config: the single definition
+#                   of every Chromatarium setting, plus validation, schema
+#                   migration, dotted-key editing and JSON Schema generation
+#                   (D-009).
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml
+# Associated Files: src/lib.rs, tests/properties.rs, ../../config/chromatarium.schema.json,
+#                   ../../config/chromatarium.config.json, ../../Cargo.toml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[package]
+name = "chromatarium-config"
+description = "Settings model, validation and JSON Schema for Chromatarium."
+license = "AGPL-3.0-or-later"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chromatarium-core = { path = "../chromatarium-core", version = "0.0.1" }
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

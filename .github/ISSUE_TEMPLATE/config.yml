@@ -1,0 +1,16 @@
+# ==============================================================================
+# Name:             config.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Issue chooser settings: forces use of the issue forms and
+#                   routes security reports to private advisories.
+# Requirements:     GitHub issue forms
+# Associated Files: bug_report.yml, feature_request.yml, ../../SECURITY.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/id10tmau5/chromatarium/security/advisories/new
+    about: Please report vulnerabilities privately, never in a public issue.

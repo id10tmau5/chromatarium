@@ -1,0 +1,49 @@
+{
+  "$schema": "./chromatarium.schema.json",
+  "demo": {
+    "colorCount": 5,
+    "layout": "glass",
+    "seed": 1
+  },
+  "motion": {
+    "lowPower": "auto",
+    "reduceMotion": "system",
+    "skipAnimations": false
+  },
+  "output": {
+    "defaultExport": "md",
+    "formats": [
+      "hex",
+      "rgb",
+      "hsl",
+      "hsv",
+      "oklch",
+      "oklab",
+      "cielab",
+      "displayP3",
+      "cmyk",
+      "ansi256",
+      "ansi16",
+      "escape",
+      "name"
+    ],
+    "hexCase": "upper"
+  },
+  "privacy": {
+    "allowGoogleFonts": false,
+    "rememberSettings": false,
+    "telemetry": false
+  },
+  "schemaVersion": 1,
+  "tutorial": {
+    "enabled": true,
+    "lastSeenVersion": "0.0.0",
+    "track": "basic"
+  },
+  "ui": {
+    "language": "en",
+    "layout": "observatory",
+    "showLayoutSwitcher": true,
+    "theme": "system"
+  }
+}

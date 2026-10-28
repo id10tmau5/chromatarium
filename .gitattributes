@@ -1,0 +1,38 @@
+# ==============================================================================
+# Name:             .gitattributes
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Line-ending and diff rules so Windows, macOS and Linux
+#                   checkouts stay byte-identical, and binaries never get
+#                   mangled by line-ending conversion.
+# Requirements:     Git
+# Associated Files: .gitignore, .editorconfig
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+# Default: normalize all text to LF in the repo and on checkout.
+* text=auto eol=lf
+
+# PowerShell and batch scripts run on Windows; keep them CRLF on checkout.
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binaries: never touch line endings, never show text diffs.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.webp  binary
+*.ico   binary
+*.mp4   binary
+*.webm  binary
+*.woff  binary
+*.woff2 binary
+*.wasm  binary
+*.zip   binary
+
+# Lockfiles are generated: collapse them in GitHub diffs.
+Cargo.lock      linguist-generated=true
+pnpm-lock.yaml  linguist-generated=true

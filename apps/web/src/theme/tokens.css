@@ -1,0 +1,140 @@
+/*
+  ==============================================================================
+  Name:             tokens.css
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      Design tokens for the three layouts in light and dark.
+                    Components use only these variables, so a layout or
+                    theme switch is just a change of data attributes on
+                    <html>. Chameleon overrides the color tokens inline.
+                    Text tokens meet WCAG 2.2 AA on their surfaces.
+  Requirements:     A browser with CSS custom properties and color-mix()
+  Associated Files: base.css, apply.ts, ../shells/shells.css
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+*/
+
+/* ---- Shared scale (all layouts) ------------------------------------------ */
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: clamp(2rem, 5vw, 3.25rem);
+  --motion-fast: 140ms;
+  --motion-slow: 420ms;
+  --danger: #c4362b;
+  --ok: #2b7a3d;
+}
+
+/* ---- Observatory: dark stage, quiet chrome --------------------------------- */
+:root[data-layout='observatory'] {
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --label-transform: none;
+  --label-spacing: 0.02em;
+}
+:root[data-layout='observatory'][data-theme='dark'] {
+  --bg: #0d0c14;
+  --surface: #15141e;
+  --surface-2: #1d1b29;
+  --line: #2f2c41;
+  --fg: #ecebf5;
+  --muted: #a6a3bd;
+  --accent: #a596ff;
+  --accent-fg: #0d0c14;
+  --stage: #08070d;
+  --danger: #ff8f84;
+  --ok: #7fd69a;
+}
+:root[data-layout='observatory'][data-theme='light'] {
+  --bg: #f1f0f6;
+  --surface: #ffffff;
+  --surface-2: #e8e6f1;
+  --line: #cfccdd;
+  --fg: #16151e;
+  --muted: #55536a;
+  --accent: #5136d6;
+  --accent-fg: #ffffff;
+  --stage: #e3e1ec;
+}
+
+/* ---- Studio: dense pro panels, amber controls ------------------------------ */
+:root[data-layout='studio'] {
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+  --radius: 3px;
+  --radius-sm: 2px;
+  --label-transform: uppercase;
+  --label-spacing: 0.08em;
+}
+:root[data-layout='studio'][data-theme='dark'] {
+  --bg: #1a1b1f;
+  --surface: #111215;
+  --surface-2: #23252b;
+  --line: #34363e;
+  --fg: #e4e6ea;
+  --muted: #a2a7b3;
+  --accent: #ffb347;
+  --accent-fg: #1a1b1f;
+  --stage: #121317;
+  --danger: #ff8f84;
+  --ok: #7fd69a;
+}
+:root[data-layout='studio'][data-theme='light'] {
+  --bg: #e9e7e3;
+  --surface: #f7f6f3;
+  --surface-2: #dddad4;
+  --line: #bfbbb3;
+  --fg: #1c1d21;
+  --muted: #4f525a;
+  --accent: #9a5300;
+  --accent-fg: #ffffff;
+  --stage: #d9d6cf;
+}
+
+/* ---- Glass: full-bleed stage with translucent panels ----------------------- */
+:root[data-layout='glass'] {
+  --font-display: 'Sora Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Sora Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --radius: 18px;
+  --radius-sm: 999px;
+  --label-transform: none;
+  --label-spacing: 0.04em;
+}
+:root[data-layout='glass'][data-theme='dark'] {
+  --bg: #08080c;
+  --surface: #121219;
+  --surface-2: #1d1d27;
+  --line: #3a3a4a;
+  --fg: #ffffff;
+  --muted: #c9c9d6;
+  --accent: #b7a8ff;
+  --accent-fg: #08080c;
+  --stage: #08080c;
+  --danger: #ff9a8f;
+  --ok: #8fe0a6;
+}
+:root[data-layout='glass'][data-theme='light'] {
+  --bg: #e7ebf2;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --line: #c4cad6;
+  --fg: #111318;
+  --muted: #444a57;
+  --accent: #4b33c7;
+  --accent-fg: #ffffff;
+  --stage: #dfe4ec;
+}

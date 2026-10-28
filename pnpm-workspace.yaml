@@ -1,0 +1,25 @@
+# ==============================================================================
+# Name:             pnpm-workspace.yaml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      pnpm workspace definition plus supply-chain hardening
+#                   settings for every JavaScript/TypeScript dependency.
+# Requirements:     pnpm 10.16 or newer (for minimumReleaseAge)
+# Associated Files: package.json, .npmrc, .nvmrc
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+# apps/*     = deployable things (the web app, later the local server shell)
+# packages/* = shared TypeScript libraries (UI kit, WASM bindings, i18n)
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Refuse to install any package version published less than 3 days ago
+# (value is in minutes). Most malicious npm releases are caught and pulled
+# within hours, so this single setting blocks a whole class of attacks.
+minimumReleaseAge: 4320
+
+# pnpm 10 blocks dependency install scripts by default (good). Any package
+# that genuinely needs one must be listed here explicitly, with a comment.
+onlyBuiltDependencies: []

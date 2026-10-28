@@ -1,0 +1,38 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      cargo-fuzz harness for chromatarium-core. A separate
+#                   workspace because fuzzing needs a nightly compiler; run by
+#                   .github/workflows/fuzz.yml, never shipped.
+# Requirements:     Nightly Rust, cargo-fuzz, a C++ compiler (for libFuzzer)
+# Associated Files: fuzz_targets/parse_color.rs, ../src/parse.rs,
+#                   ../../../.github/workflows/fuzz.yml
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# ==============================================================================
+
+[package]
+name = "chromatarium-core-fuzz"
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Its own workspace, so the main workspace (stable toolchain) never builds it.
+[workspace]
+
+[dependencies]
+# libFuzzer's runtime is licensed NCSA (LLVM); it only exists in this
+# test-only harness and never ships in any Chromatarium build.
+libfuzzer-sys = "0.4.13"
+chromatarium-core = { path = ".." }
+
+[[bin]]
+name = "parse_color"
+path = "fuzz_targets/parse_color.rs"
+test = false
+doc = false
+bench = false

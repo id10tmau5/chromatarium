@@ -1,0 +1,241 @@
+/*
+  ==============================================================================
+  Name:             components.css
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      Styles for shared components: the output panel and code
+                    rows, notices, dialogs, the screen-change wipe, badges,
+                    and the failure screen.
+  Requirements:     A browser with CSS custom properties
+  Associated Files: OutputPanel.tsx, Notices.tsx, Dialog.tsx, Wipe.tsx,
+                    ../theme/tokens.css
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+*/
+
+/* ---- Output panel -------------------------------------------------------------- */
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.output__hero {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.output__swatch {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.output__description {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.output__name {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.output__note {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  border-left: 3px solid var(--accent);
+  padding-left: var(--space-2);
+}
+
+.output__codes {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.code-row {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.code-row dt {
+  margin: 0;
+}
+
+.code-row dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.code-row__value {
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* The detail takes the leftover space and wraps first, so short values
+   (an ANSI index like 16) are never split across lines. */
+.code-row__detail {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.code-row__copy {
+  margin-left: auto;
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+}
+
+.output__actions,
+.output__mirrors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mirror {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mirror__chip {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+
+/* ---- Notices --------------------------------------------------------------------- */
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-2);
+  border-left: 4px solid var(--accent);
+  font-size: var(--text-sm);
+}
+
+.notice--warning {
+  border-left-color: var(--danger);
+}
+
+/* ---- Dialog ----------------------------------------------------------------------- */
+.dialog {
+  max-width: min(36rem, calc(100vw - 2rem));
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog__body {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.shortcuts {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.shortcuts th,
+.shortcuts td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---- Badges ------------------------------------------------------------------------ */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.badge--ready {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* ---- Wipe: a circle of the current color sweeps across, then clears ----------------- */
+.wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: var(--wipe-color);
+  animation: wipe-sweep var(--motion-slow) cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes wipe-sweep {
+  0% {
+    clip-path: circle(0% at 0% 0%);
+  }
+  50% {
+    clip-path: circle(150% at 0% 0%);
+  }
+  100% {
+    clip-path: circle(150% at 0% 0%);
+    opacity: 0;
+  }
+}
+
+/* ---- Failure screen ----------------------------------------------------------------- */
+.failure {
+  max-width: 36rem;
+  margin: 15vh auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}

@@ -1,0 +1,173 @@
+// =============================================================================
+// Name:             SettingsEditor.tsx
+// Author:           Rocky Cooper (id10tmau5)
+// Version:          0.0.1
+// Description:      The Settings screen: where defaults come from, whether
+//                   changes are kept, import / download / reset all, and the
+//                   Form and JSON tabs. Imports are size-checked and go
+//                   through the JSON tab's review before anything applies.
+// Requirements:     React 19
+// Associated Files: FormView.tsx, JsonView.tsx, schema-form.ts, settings.css,
+//                   ../../state/settings.ts
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// =============================================================================
+
+import { t } from '@chromatarium/i18n';
+import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import schema from '../../../../../config/chromatarium.schema.json';
+import { useServices } from '../../app/services';
+import { useStore } from '../../app/store';
+import { downloadText } from '../../components/download';
+import { deepMerge, isJsonObject, type JsonObject } from '../../state/layers';
+import { FormView } from './FormView';
+import { settingsToText } from './JsonView';
+import { JsonView } from './JsonView';
+import { buildForm } from './schema-form';
+
+type Tab = 'form' | 'json';
+
+/** Where defaults came from, in words. */
+function FileStatusLine() {
+  const { settings } = useServices();
+  const status = useStore(settings.store, (s) => s.fileStatus);
+  const remember = useStore(settings.store, (s) => s.effective.privacy.rememberSettings);
+  const fileText =
+    status.kind === 'loaded'
+      ? t('settings.fileLoaded')
+      : status.kind === 'absent'
+        ? t('settings.fileAbsent')
+        : t('settings.fileError', { reason: status.message });
+  return (
+    <div className="settings__status">
+      <p>{fileText}</p>
+      <p>{remember ? t('settings.storageOn') : t('settings.storageOff')}</p>
+    </div>
+  );
+}
+
+/** The screen. */
+export function SettingsEditor() {
+  const { engine, settings, ui } = useServices();
+  const groups = useMemo(() => buildForm(schema), []);
+  const [tab, setTab] = useState<Tab>('form');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [importText, setImportText] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const tabs: readonly Tab[] = ['form', 'json'];
+
+  /** Arrow keys move between tabs (the ARIA tabs pattern). */
+  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const next = tabs[(tabs.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length] ?? 'form';
+      setTab(next);
+      document.getElementById(`settings-tab-${next}`)?.focus();
+    }
+  };
+
+  /** Reads an imported file and hands it to the JSON tab for review. */
+  const onImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) {
+      return;
+    }
+    const max = engine.maxSettingsBytes();
+    if (file.size > max) {
+      setImportError(t('settings.importTooLarge', { file: file.name, max: Math.round(max / 1024) }));
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!isJsonObject(parsed)) {
+        setImportError(t('settings.importFailed', { file: file.name, reason: t('settings.json.notObject') }));
+        return;
+      }
+      const effective = settings.store.get().effective as unknown as JsonObject;
+      setImportError(null);
+      setTab('json');
+      setImportText(settingsToText(deepMerge(effective, parsed)));
+    } catch (error) {
+      setImportError(t('settings.importFailed', { file: file.name, reason: error instanceof Error ? error.message : String(error) }));
+    }
+  };
+
+  /** Downloads a minimal settings file (only non-default values). */
+  const onExport = () => {
+    const text = `${JSON.stringify(settings.exportFile(), null, 2)}\n`;
+    const checked = engine.validateSettings(text);
+    if (!checked.ok) {
+      ui.announce(checked.error);
+      return;
+    }
+    if (downloadText('chromatarium.config.json', text)) {
+      ui.announce(t('output.exported', { file: 'chromatarium.config.json' }));
+    }
+  };
+
+  return (
+    <div className="settings">
+      <h1 className="settings__title">{t('settings.title')}</h1>
+      <FileStatusLine />
+      <div className="settings__toolbar">
+        <button type="button" className="button" onClick={() => fileInput.current?.click()}>
+          {t('settings.import')}
+        </button>
+        <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => void onImport(e)} aria-hidden="true" tabIndex={-1} />
+        <button type="button" className="button" onClick={onExport}>
+          {t('settings.export')}
+        </button>
+        {confirmReset ? (
+          <span className="settings__confirm" role="group" aria-label={t('settings.resetAllConfirm')}>
+            <span>{t('settings.resetAllConfirm')}</span>
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => {
+                settings.resetAll();
+                setConfirmReset(false);
+                ui.announce(t('settings.applied'));
+              }}
+            >
+              {t('settings.confirm')}
+            </button>
+            <button type="button" className="button" onClick={() => setConfirmReset(false)}>
+              {t('settings.cancel')}
+            </button>
+          </span>
+        ) : (
+          <button type="button" className="button" onClick={() => setConfirmReset(true)}>
+            {t('settings.resetAll')}
+          </button>
+        )}
+      </div>
+      {importError && (
+        <p className="error-text" role="alert">
+          {importError}
+        </p>
+      )}
+      <div className="tabs" role="tablist" aria-label={t('settings.title')}>
+        {tabs.map((name) => (
+          <button
+            key={name}
+            id={`settings-tab-${name}`}
+            type="button"
+            role="tab"
+            className="tabs__tab"
+            aria-selected={tab === name}
+            aria-controls={`settings-panel-${name}`}
+            tabIndex={tab === name ? 0 : -1}
+            onClick={() => setTab(name)}
+            onKeyDown={onTabKey}
+          >
+            {t(name === 'form' ? 'settings.formTab' : 'settings.jsonTab')}
+          </button>
+        ))}
+      </div>
+      <div id={`settings-panel-${tab}`} role="tabpanel" aria-labelledby={`settings-tab-${tab}`} className="tabs__panel">
+        {tab === 'form' ? <FormView groups={groups} /> : <JsonView initialText={importText} />}
+      </div>
+    </div>
+  );
+}

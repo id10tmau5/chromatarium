@@ -1,0 +1,22 @@
+# ==============================================================================
+# Name:             osv-scanner.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      OSV-Scanner settings: reviewed exceptions for known
+#                   vulnerabilities in dependencies. Every entry needs a
+#                   reason and an ignoreUntil date, after which the
+#                   vulnerability is reported again. Add entries in a pull
+#                   request so the decision is reviewed. Empty means nothing
+#                   is excepted.
+# Requirements:     OSV-Scanner v2 (run by .github/workflows/security.yml)
+# Associated Files: .github/workflows/security.yml,
+#                   .github/security-accepted.json, SECURITY.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+# Example (keep commented out until needed):
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31T00:00:00Z
+# reason = "Dev-only dependency, not in the shipped app. Accepted by id10tmau5."

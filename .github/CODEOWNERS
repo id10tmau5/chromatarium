@@ -1,0 +1,13 @@
+# ==============================================================================
+# Name:             CODEOWNERS
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Requests review from the maintainer on every pull request.
+#                   Add more specific paths below the catch-all as the
+#                   project grows (later rules win).
+# Requirements:     GitHub
+# Associated Files: PULL_REQUEST_TEMPLATE.md, ../CONTRIBUTING.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+*                       @id10tmau5

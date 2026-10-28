@@ -1,0 +1,232 @@
+/*
+  ==============================================================================
+  Name:             settings.css
+  Author:           Rocky Cooper (id10tmau5)
+  Version:          0.0.1
+  Description:      The Settings screen: status lines, toolbar, tabs, the
+                    generated form (fields, source badges, segmented choices,
+                    switches, ordered lists) and the JSON editor's review
+                    table.
+  Requirements:     A browser with CSS custom properties
+  Associated Files: SettingsEditor.tsx, FormView.tsx, JsonView.tsx
+  SPDX-License-Identifier: AGPL-3.0-or-later
+  ==============================================================================
+*/
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 52rem;
+}
+
+.settings__title {
+  font-size: var(--text-xl);
+}
+
+.settings__status {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.settings__toolbar,
+.settings__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs__tab {
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.tabs__tab[aria-selected='true'] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-group__title {
+  font-size: var(--text-lg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+}
+
+.field__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__help {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  max-width: 65ch;
+}
+
+.field__reset {
+  margin-left: auto;
+  min-height: 1.75rem;
+}
+
+.source {
+  font-size: var(--text-xs);
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.source--session,
+.source--saved {
+  border-color: var(--accent);
+  color: var(--fg);
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.segmented__option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.segmented__option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+.segmented__option input {
+  accent-color: var(--accent);
+}
+
+.switch {
+  width: 2.75rem;
+  height: 1.5rem;
+  accent-color: var(--accent);
+}
+
+.ordered-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 24rem;
+}
+
+.ordered-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.ordered-list__item label {
+  display: flex;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.ordered-list__item--off {
+  background: transparent;
+  color: var(--muted);
+}
+
+.ordered-list .button {
+  min-height: 1.75rem;
+  padding: 0 var(--space-2);
+}
+
+.json-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.json-view__text {
+  min-height: 24rem;
+  padding: var(--space-3);
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.json-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.json-view__result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.diff {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--text-sm);
+}
+
+.diff caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+
+.diff th,
+.diff td {
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

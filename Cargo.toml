@@ -1,0 +1,94 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Cargo workspace manifest for Chromatarium. Declares every
+#                   Rust crate in the repo, shared package metadata, shared
+#                   lint rules, and build profiles.
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml
+# Associated Files: rust-toolchain.toml, deny.toml, rustfmt.toml, clippy.toml,
+#                   crates/chromatarium-core/Cargo.toml,
+#                   crates/chromatarium-config/Cargo.toml,
+#                   crates/chromatarium-cli/Cargo.toml,
+#                   crates/chromatarium-wasm/Cargo.toml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[workspace]
+# Every crate lives under crates/. Add new crates here AND to the table in
+# docs/ARCHITECTURE.md so the two never drift apart.
+members = [
+    "crates/chromatarium-core",
+    "crates/chromatarium-config",
+    "crates/chromatarium-cli",
+    "crates/chromatarium-wasm",
+]
+# The fuzz crates need a nightly compiler, so each is its own workspace and
+# is built only by the fuzz CI workflow (see .github/workflows/fuzz.yml).
+exclude = ["crates/chromatarium-core/fuzz", "crates/chromatarium-config/fuzz"]
+# Resolver 3 is the Rust 2024 default: it picks dependency versions that
+# respect each crate's declared minimum Rust version (rust-version below).
+resolver = "3"
+
+# ------------------------------------------------------------------------------
+# Shared package metadata. Each crate opts in with `field.workspace = true`, so
+# the version is bumped in exactly one place for the whole Rust side.
+# NOTE: `license` is deliberately NOT shared. The core crate is
+# "MIT OR Apache-2.0" and everything else is "AGPL-3.0-or-later" (see
+# docs/DECISIONS.md, D-003), so each crate declares its own.
+# ------------------------------------------------------------------------------
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"                     # Oldest compiler that supports edition 2024
+authors = ["Rocky Cooper (id10tmau5)"]
+repository = "https://github.com/id10tmau5/chromatarium"
+homepage = "https://github.com/id10tmau5/chromatarium"
+
+# ------------------------------------------------------------------------------
+# Shared third-party dependency versions. Crates reference these with
+# `name.workspace = true` so every crate uses the same version. All are
+# MIT and/or Apache-2.0 licensed (enforced by deny.toml).
+# ------------------------------------------------------------------------------
+[workspace.dependencies]
+clap = { version = "4.6.7", features = ["derive"] }   # CLI argument parsing
+serde = { version = "1.0.229", features = ["derive"] } # (de)serialization
+serde_json = "1.0.154"                                 # JSON config files and output
+schemars = "1.2.3"                                     # JSON Schema generation for settings
+proptest = "1.12.0"                                    # property-based tests (dev only)
+
+# ------------------------------------------------------------------------------
+# Shared lints. CI runs with RUSTFLAGS="-D warnings", so every "warn" below is
+# a hard failure in CI while still letting you iterate locally.
+# ------------------------------------------------------------------------------
+[workspace.lints.rust]
+unsafe_code = "forbid"        # No `unsafe` anywhere. If ever truly needed, it gets a documented ADR first.
+missing_docs = "warn"         # Every public item gets a doc comment.
+unused_must_use = "deny"      # Ignoring a Result is always a bug in this codebase.
+
+[workspace.lints.clippy]
+# Priority -1 lets the specific lints below override these group defaults.
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Panicking shortcuts are banned outside tests; return a Result instead.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+# Pedantic lints turned off on purpose, with the reason:
+must_use_candidate = "allow"   # Key APIs carry #[must_use] by hand; flagging every getter is noise.
+
+# ------------------------------------------------------------------------------
+# Build profiles
+# ------------------------------------------------------------------------------
+[profile.release]
+lto = "thin"          # Cross-crate optimization with reasonable build times
+codegen-units = 1     # Slower build, smaller and faster binary
+strip = true          # Drop symbols from release binaries to cut size
+
+# The WebAssembly module is downloaded by every visitor, so optimize it for
+# size rather than speed. The color math is far from being a bottleneck.
+[profile.release.package.chromatarium-wasm]
+opt-level = "s"

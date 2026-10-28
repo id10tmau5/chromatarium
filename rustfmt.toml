@@ -1,0 +1,16 @@
+# ==============================================================================
+# Name:             rustfmt.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Formatting rules for all Rust code. CI enforces these with
+#                   `cargo fmt --all --check`; run `cargo fmt --all` to fix.
+# Requirements:     rustfmt (installed via rust-toolchain.toml)
+# Associated Files: rust-toolchain.toml, .editorconfig
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+edition = "2024"
+max_width = 100            # Matches .editorconfig max_line_length for Rust
+newline_style = "Unix"     # LF everywhere; see .gitattributes
+use_field_init_shorthand = true
+use_try_shorthand = true

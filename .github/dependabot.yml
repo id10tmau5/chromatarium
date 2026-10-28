@@ -1,0 +1,49 @@
+# ==============================================================================
+# Name:             dependabot.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Dependabot schedule for Rust crates, npm/pnpm packages and
+#                   GitHub Actions. Minor and patch bumps are grouped into one
+#                   PR per ecosystem to keep the review queue short; major
+#                   bumps arrive individually because they can break things.
+# Requirements:     Dependabot enabled on the repository
+# Associated Files: workflows/ci.yml, workflows/security.yml, ../SECURITY.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      rust-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm          # also covers pnpm lockfiles
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]

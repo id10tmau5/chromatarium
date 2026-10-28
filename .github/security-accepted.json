@@ -1,0 +1,4 @@
+{
+  "$comment": "Reviewed security findings that are accepted for now (see SECURITY.md and docs/DECISIONS.md D-033). Each entry needs: fingerprint (16 characters, shown in the scan report and the tracking issue), reason, acceptedBy, and expires (YYYY-MM-DD; after that date the finding counts again). Add entries in a pull request so the decision is reviewed. Dependency vulnerabilities can go here too, or in osv-scanner.toml.",
+  "accepted": []
+}

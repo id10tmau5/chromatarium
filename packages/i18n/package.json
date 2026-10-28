@@ -1,0 +1,17 @@
+{
+  "name": "@chromatarium/i18n",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Every user-facing Chromatarium string, plus the typed lookup function. JSON cannot hold comments; see docs/STYLE-GUIDE.md for the header exception.",
+  "author": "Rocky Cooper (id10tmau5)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run"
+  }
+}

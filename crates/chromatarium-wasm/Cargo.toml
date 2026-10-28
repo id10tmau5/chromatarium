@@ -1,0 +1,62 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Manifest for chromatarium-wasm: the WebAssembly bindings
+#                   the web app calls. A thin layer over chromatarium-core
+#                   and chromatarium-config; every value crosses the
+#                   JavaScript boundary as a string, number or byte array.
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml (with the
+#                   wasm32-unknown-unknown target), wasm-bindgen CLI 0.2.129
+# Associated Files: src/lib.rs, src/api.rs, src/envelope.rs, src/chameleon.rs,
+#                   src/plane.rs, src/fixtures.rs, examples/capture_fixtures.rs,
+#                   ../../packages/core-wasm/scripts/build.mjs
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[package]
+name = "chromatarium-wasm"
+description = "WebAssembly bindings for the Chromatarium web app."
+license = "AGPL-3.0-or-later"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+# cdylib is the .wasm the browser loads; rlib lets native tests link it.
+crate-type = ["cdylib", "rlib"]
+
+# This crate can't use `lints.workspace = true`: wasm-bindgen's generated
+# glue contains `unsafe` blocks, which the workspace's `forbid` would reject
+# with no way to override. So the table is copied here with one change,
+# unsafe_code = "allow", and every hand-written module re-forbids it with
+# `#![forbid(unsafe_code)]` (D-027). Keep this table in sync with the root
+# Cargo.toml.
+[lints.rust]
+unsafe_code = "allow"
+missing_docs = "warn"
+unused_must_use = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+dbg_macro = "warn"
+must_use_candidate = "allow"
+
+[dependencies]
+chromatarium-core = { path = "../chromatarium-core", version = "0.0.1", features = ["serde"] }
+chromatarium-config = { path = "../chromatarium-config", version = "0.0.1" }
+serde.workspace = true
+serde_json.workspace = true
+# Exact pin: the wasm-bindgen CLI used to generate the JavaScript glue must
+# be this same version, and the build script checks that it is.
+wasm-bindgen = "=0.2.129"

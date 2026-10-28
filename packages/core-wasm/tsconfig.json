@@ -1,0 +1,19 @@
+// =============================================================================
+// Name:             tsconfig.json
+// Author:           Rocky Cooper (id10tmau5)
+// Version:          0.0.1
+// Description:      TypeScript settings for @chromatarium/core-wasm (the
+//                   shared strict base plus Node types for the build script
+//                   and tests).
+// Requirements:     TypeScript 6.0+
+// Associated Files: ../../tsconfig.base.json, package.json
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// =============================================================================
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test"]
+}

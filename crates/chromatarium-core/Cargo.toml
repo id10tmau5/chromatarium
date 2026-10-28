@@ -1,0 +1,46 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Manifest for chromatarium-core, the permissively licensed
+#                   color engine (conversions, names, distances, gamut
+#                   checks) shared by the CLI, the server and the web app.
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml
+# Associated Files: src/lib.rs, README.md, LICENSE-MIT, LICENSE-APACHE,
+#                   ../../Cargo.toml
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# ==============================================================================
+
+[package]
+name = "chromatarium-core"
+description = "Perceptual color engine for Chromatarium: conversions, color names, distances and gamut checks."
+# Permissive on purpose so anyone can reuse the color math (docs/DECISIONS.md, D-003).
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["color", "oklab", "oklch", "ansi", "palette"]
+categories = ["graphics", "algorithms"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lints]
+workspace = true
+
+# RULE: this crate may only depend on permissively licensed crates.
+# cargo-deny (deny.toml) enforces it, but think before adding anything here:
+# every dependency also ends up in the WASM bundle users download.
+[dependencies]
+# Optional: only compiled in when a consumer enables the "serde" feature
+# (the CLI does, for JSON output). The default build has zero dependencies.
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
+
+[features]
+default = []
+# Derives Serialize for report types so they can be written as JSON.
+serde = ["dep:serde"]

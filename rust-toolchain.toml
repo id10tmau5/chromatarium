@@ -1,0 +1,21 @@
+# ==============================================================================
+# Name:             rust-toolchain.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Pins the exact Rust compiler, components and targets so
+#                   every machine and CI runner builds with the same toolchain.
+#                   rustup reads this file automatically inside the repo.
+# Requirements:     rustup 1.28 or newer
+# Associated Files: Cargo.toml, .github/workflows/ci.yml
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[toolchain]
+# Bump deliberately (and note it in CHANGELOG.md); never float on "stable".
+channel = "1.97.0"
+# rustfmt and clippy are required by CI; everything else stays minimal.
+components = ["rustfmt", "clippy"]
+# wasm32-unknown-unknown is the target the color core compiles to for the web
+# app (arrives in checkpoint 2/3). Installing it now keeps setup one step.
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"
