@@ -1,4 +1,21 @@
 {
   "$comment": "Reviewed security findings that are accepted for now (see SECURITY.md and docs/DECISIONS.md D-033). Each entry needs: fingerprint (16 characters, shown in the scan report and the tracking issue), reason, acceptedBy, and expires (YYYY-MM-DD; after that date the finding counts again). Add entries in a pull request so the decision is reviewed. Dependency vulnerabilities can go here too, or in osv-scanner.toml.",
-  "accepted": []
+  "accepted": [
+    {
+      "fingerprint": "30b31f0be6999557",
+      "rule": "js/http-to-file-access",
+      "file": "scripts/security-report.mjs:986 (step summary)",
+      "reason": "By design: the security report writes its own summary, built from SARIF and GitHub API data, to the Actions step summary and its artifact folder. Paths are fixed by the workflow, and every untrusted value is escaped for Markdown first (cell()).",
+      "acceptedBy": "Claude, approved by id10tmau5",
+      "expires": "2027-04-28"
+    },
+    {
+      "fingerprint": "736b5f8dd3fd2745",
+      "rule": "js/http-to-file-access",
+      "file": "scripts/security-report.mjs:1003 (summary.md artifact)",
+      "reason": "By design: the security report writes its own summary, built from SARIF and GitHub API data, to the Actions step summary and its artifact folder. Paths are fixed by the workflow, and every untrusted value is escaped for Markdown first (cell()).",
+      "acceptedBy": "Claude, approved by id10tmau5",
+      "expires": "2027-04-28"
+    }
+  ]
 }

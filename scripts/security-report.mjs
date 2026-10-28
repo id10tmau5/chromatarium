@@ -606,8 +606,8 @@ export function issueBody(finding, context) {
     '',
     `_Last seen: ${context.today} in ${context.runUrl ? `[this run](${context.runUrl})` : 'a local run'}._`,
   ]
-    .filter((line) => line !== '')
-    .join('\n');
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n'); // blank lines separate paragraphs; never more than one
 }
 
 /** Title of a tracking issue. */

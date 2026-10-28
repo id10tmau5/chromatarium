@@ -318,6 +318,8 @@ Each decision has an ID that code comments and docs can reference (for example "
 | Dismissals | Reviewed entries in `.github/security-accepted.json` or `osv-scanner.toml`, each with a reason, a name and an expiry date |
 | Severity | GitHub's rules: `security-severity` bands, then the SARIF level |
 
+CodeQL limits pull-request results to the code the pull request changes (diff-informed analysis, as on the Security tab), so the full default-branch scan can find things a pull request didn't; those open issues there.
+
 On pull requests, new findings at medium or above fail. On the default branch, a finding fails the run once, when its issue is opened, and later runs pass while the issue tracks it. Invalid acceptances, or a scanner that produced no results, always fail.
 
 **Why:** Code scanning needs a paid plan on private repositories, and without it the upload step fails every run while the findings go nowhere. The scans themselves are free; only the tracking was missing. Copying GitHub's rules (fingerprints, severity bands) means switching to the real Security tab later changes nothing about which findings match or how severe they are. Acceptances as reviewed files with expiry dates give a clearer audit trail than a dismiss button.
