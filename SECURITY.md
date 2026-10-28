@@ -79,6 +79,12 @@ These are enforced in code review and CI.
 - Exact versions are pinned; Dependabot proposes updates, and CI must pass before any update merges.
 - Toolchains are pinned (`rust-toolchain.toml`, `.nvmrc`, `packageManager`).
 
+**Code scanning**
+
+- CodeQL (`security-extended` queries) and OSV-Scanner run on every push, pull request and weekly.
+- When the repository can't use GitHub's Security tab, results are tracked as GitHub issues labeled `security`, one per finding, opened and closed automatically (D-033). Pull requests get a summary comment and inline annotations, and fail if they add a finding at medium severity or above.
+- A finding can be accepted only through a reviewed pull request: an entry in `.github/security-accepted.json` (or `osv-scanner.toml` for dependencies) with a reason, a name and an expiry date. After that date it counts again.
+
 **CI**
 
 - Workflows run with a read-only `GITHUB_TOKEN` by default; jobs request extra permissions individually.

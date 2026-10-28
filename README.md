@@ -266,6 +266,7 @@ Every folder has a `README.md` that explains what belongs in it.
 | `scripts/check-headers.sh` | Linux, macOS, Windows (WSL2 or Git Bash) | Bash | Bash 4+ |
 | `scripts/check-dco.sh` | Linux, macOS, Windows (WSL2 or Git Bash) | Bash | Bash 4+ |
 | `scripts/check-bundle-size.mjs` | Linux, macOS, Windows | Node.js ES module | Any (`node` 22+) |
+| `scripts/security-report.mjs` | Linux, macOS, Windows | Node.js ES module | Any (`node` 22+) |
 | `packages/core-wasm/scripts/build.mjs` | Linux, macOS, Windows | Node.js ES module | Any (`node` 22+) |
 
 ## Contributing

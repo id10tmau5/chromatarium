@@ -18,6 +18,7 @@ Repository maintenance scripts. CI runs each of these; you can run them locally 
 |---|---|---|
 | `check-headers.sh` | Verifies every file's standard header, that `Name` matches the file, and that the license matches the folder | `bash scripts/check-headers.sh [--verbose]` |
 | `check-dco.sh` | Verifies every commit in a range has a `Signed-off-by` line matching its author | `bash scripts/check-dco.sh <base-ref> <head-ref>` |
+| `security-report.mjs` | Tracks CodeQL and OSV-Scanner findings without GitHub's Security tab: summaries, annotations, a PR comment, one issue per finding, reviewed acceptances, pass/fail (D-033). Tests in `test/` | `node scripts/security-report.mjs --help` |
 | `check-bundle-size.mjs` | Fails if startup JavaScript is over 250 KB or the WebAssembly engine over 150 KB (gzipped) in a web build | `node scripts/check-bundle-size.mjs [dist-folder]` |
 
 | Script | OS | Script type | Shell |

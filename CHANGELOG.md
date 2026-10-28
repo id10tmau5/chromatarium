@@ -52,6 +52,9 @@ Work toward **0.0.1**.
 
 ### Security (checkpoint 3)
 
+- Code scanning works without GitHub's Security tab (D-033): `scripts/security-report.mjs` turns CodeQL and OSV-Scanner results into a run summary, inline annotations, a sticky pull-request comment and one tracking issue per finding (opened, closed when fixed, reopened if it returns), using GitHub's own fingerprint and severity rules. Findings are accepted only through reviewed entries with an expiry date in `.github/security-accepted.json` or `osv-scanner.toml`. Pull requests fail when they add a finding at medium or above. When code scanning is available, results go to the Security tab instead.
+- The OSV scan on pull requests now checks every lockfile; before, it reported "No lockfiles found" and checked nothing.
+
 - Built pages carry a Content Security Policy that allows only the app's own files, plus `wasm-unsafe-eval` for WebAssembly; no inline scripts, no third-party requests (D-031).
 - Shared links accept only 3- or 6-digit hex; settings keys refuse `__proto__`, `constructor` and `prototype`; settings files and saved data are size-limited and re-validated before use.
 - Nothing is stored in the browser unless "Remember settings" is turned on.

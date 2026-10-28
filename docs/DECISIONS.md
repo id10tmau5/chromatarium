@@ -302,3 +302,22 @@ Each decision has an ID that code comments and docs can reference (for example "
 **Decision:** `demo.seed` and random seeds are limited to 0 through 2^53 − 1 (`Number.MAX_SAFE_INTEGER`). The settings validator and the engine reject larger values.
 
 **Why:** JavaScript numbers lose precision above 2^53, so a larger seed saved in a file would silently become a different seed in the browser and a "reproducible" demo would not reproduce.
+
+### D-033: Code scanning without the Security tab
+
+**Date:** 2026-10-28
+
+**Decision:** The Security workflow asks GitHub whether code scanning is available. If it is, CodeQL and OSV-Scanner results go to the Security tab as usual. If not (a private repository without Code Security), `scripts/security-report.mjs` reimplements the Security tab's jobs with free features:
+
+| Security tab feature | Replacement |
+|---|---|
+| Alerts matched across runs | GitHub's own fingerprint (`primaryLocationLineHash`), reimplemented, with a live self-check against the scanner's value |
+| Alert list and history | One issue per finding, labeled `security`: opened, refreshed, closed when fixed, reopened if it returns (at most 20 new per run) |
+| Pull request annotations | Inline `::error`/`::warning` annotations (GitHub shows 10 of each per step) and one sticky PR comment |
+| "New in this PR" | Findings compared with open tracking issues; only new ones fail |
+| Dismissals | Reviewed entries in `.github/security-accepted.json` or `osv-scanner.toml`, each with a reason, a name and an expiry date |
+| Severity | GitHub's rules: `security-severity` bands, then the SARIF level |
+
+On pull requests, new findings at medium or above fail. On the default branch, a finding fails the run once, when its issue is opened, and later runs pass while the issue tracks it. Invalid acceptances, or a scanner that produced no results, always fail.
+
+**Why:** Code scanning needs a paid plan on private repositories, and without it the upload step fails every run while the findings go nowhere. The scans themselves are free; only the tracking was missing. Copying GitHub's rules (fingerprints, severity bands) means switching to the real Security tab later changes nothing about which findings match or how severe they are. Acceptances as reviewed files with expiry dates give a clearer audit trail than a dismiss button.

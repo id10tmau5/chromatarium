@@ -110,6 +110,26 @@ cd crates/chromatarium-core && cargo +nightly fuzz run parse_color -- -max_total
 
 **Changing what the WebAssembly engine returns?** Regenerate the shared fixtures with `cargo run -p chromatarium-wasm --example capture_fixtures`, and update the matching types in `packages/core-wasm/src/types.ts`. A Rust test fails until the fixtures match.
 
+## Security findings
+
+The Security workflow comments on your pull request if it finds something. Fix it if you can; the comment links each finding to the exact line and the rule's guidance.
+
+If a finding is a false positive or an accepted risk, accept it in the same pull request so it gets reviewed:
+
+- **Code findings (CodeQL):** add an entry to `.github/security-accepted.json`:
+
+  ```json
+  {
+    "fingerprint": "f48b1adf6db80d7b",
+    "reason": "Input is a compile-time constant, never user data.",
+    "acceptedBy": "your-github-name",
+    "expires": "2027-04-30"
+  }
+  ```
+
+  The fingerprint is the 16-character value in the report and the tracking issue. Keep the expiry within a year; after it passes, the finding counts again.
+- **Dependency vulnerabilities (OSV):** fixing usually means updating the dependency. If an update isn't possible yet, add an `[[IgnoredVulns]]` entry to `osv-scanner.toml` with the vulnerability ID, an `ignoreUntil` date, and a reason that includes your name.
+
 ## Commits and sign-off (DCO)
 
 Chromatarium uses the [Developer Certificate of Origin](https://developercertificate.org/) instead of a contributor license agreement. Signing off certifies that you wrote the change or otherwise have the right to submit it under the project's licenses.
