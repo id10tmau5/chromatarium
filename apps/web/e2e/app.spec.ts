@@ -36,6 +36,16 @@ function watchErrors(page: Page): string[] {
   return problems;
 }
 
+/** One axe violation as a readable line; contrast failures include the colors axe measured. */
+function describeViolation(violation: { id: string; nodes: { target: unknown[]; any: { data?: unknown }[] }[] }): string {
+  const nodes = violation.nodes.slice(0, 5).map((node) => {
+    const data = node.any[0]?.data as { fgColor?: string; bgColor?: string; contrastRatio?: number } | undefined;
+    const colors = data?.fgColor ? ` (${data.fgColor} on ${String(data.bgColor)} = ${String(data.contrastRatio)})` : '';
+    return `${node.target.join(' ')}${colors}`;
+  });
+  return `${violation.id}: ${nodes.join(', ')}${violation.nodes.length > 5 ? ` … +${String(violation.nodes.length - 5)} more` : ''}`;
+}
+
 /** Opens a screen with the tutorial already finished. */
 async function open(page: Page, hash: string, settings: { layout?: string; theme?: string } = {}) {
   await page.addInitScript((s) => {
@@ -129,7 +139,7 @@ for (const route of ROUTES) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         await page.screenshot({ path: `test-results/screens/${info.project.name}-${route.name}-${layout}-${scheme}.png`, fullPage: true });
-        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+        expect(results.violations.map(describeViolation)).toEqual([]);
       });
     }
   }
