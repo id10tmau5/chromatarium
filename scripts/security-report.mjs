@@ -518,11 +518,9 @@ export function buildSummary(report, context) {
     lines.push('');
   }
   if (mode === 'pr') {
+    lines.push('_Pull-request scans cover the changed code; the next default-branch scan checks everything and closes issues that are fixed._', '');
     lines.push(`### New in this pull request (${countLine(groups.fresh)})`, '', findingsTable(groups.fresh, context));
     lines.push(`### Already tracked (${String(groups.tracked.length)})`, '', findingsTable(groups.tracked, context, { title: 'Issue', value: (f) => `#${String(f.issue)}` }));
-    if (groups.wouldClose.length > 0) {
-      lines.push(`### Fixed by this pull request (${String(groups.wouldClose.length)})`, '', groups.wouldClose.map((i) => `- #${String(i.number)} ${cell(i.title)}`).join('\n'), '');
-    }
   } else {
     lines.push(`### Findings (${countLine(groups.active)})`, '', findingsTable(groups.active, context));
   }
@@ -535,7 +533,10 @@ export function buildSummary(report, context) {
   if (groups.accepted.length > 0) {
     lines.push(`<details><summary>Accepted findings (${String(groups.accepted.length)})</summary>`, '', findingsTable(groups.accepted, context, { title: 'Until', value: (f) => `${f.acceptance.expires} (${cell(f.acceptance.acceptedBy)}: ${cell(f.acceptance.reason)})` }), '</details>', '');
   }
-  if (groups.stale.length > 0) {
+  // Pull-request scans only report findings in changed code (CodeQL's
+  // diff-informed analysis), so an acceptance or issue that matches nothing
+  // there may still be live. Only a full scan can call it stale or fixed.
+  if (groups.stale.length > 0 && mode !== 'pr') {
     lines.push(`### Acceptances that match nothing (${String(groups.stale.length)})`, '', 'Safe to delete from the accepted-findings file:', '', groups.stale.map((e) => `- \`${e.fingerprint}\` (${cell(e.reason)})`).join('\n'), '');
   }
   for (const message of [...validation.errors.map((e) => `❌ ${e}`), ...validation.warnings.map((w) => `⚠️ ${w}`)]) {
@@ -938,7 +939,7 @@ async function runReport(options, context) {
 
   const live = options.dryRun || !context.token ? null : githubClient(context);
   const client = live ?? dryClient((m) => console.log(m));
-  const groups = { ...split, fresh: [], tracked: [], wouldClose: [] };
+  const groups = { ...split, fresh: [], tracked: [] };
   let tracking = '';
 
   if (options.mode === 'pr') {
@@ -957,10 +958,6 @@ async function runReport(options, context) {
         groups.fresh.push(finding);
       }
     }
-    const activePrints = new Set(split.active.map((f) => f.fingerprint));
-    groups.wouldClose = [...byPrint.entries()]
-      .filter(([print, issue]) => issue.state === 'open' && !activePrints.has(print) && tools.includes(issueTool(issue)))
-      .map(([, issue]) => issue);
   } else if (options.mode === 'main') {
     try {
       const issues = live ? await live.trackedIssues() : [];

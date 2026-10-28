@@ -310,13 +310,19 @@ describe('text output', () => {
   });
 
   it('builds a summary, PR comment and issue body with links and markers', () => {
-    const groups = { active: [finding], fresh: [finding], tracked: [], wouldClose: [], accepted: [], expired: [], stale: [] };
+    const groups = { active: [finding], fresh: [finding], tracked: [], accepted: [], expired: [], stale: [] };
     const gate = decideGate({ mode: 'pr', failOn: 'medium', validation: { errors: [], warnings: [] }, fresh: [finding], missingTools: [] });
     const summary = buildSummary({ tools: ['codeql'], groups, validation: { errors: [], warnings: [] }, gate, tracking: '', mode: 'pr', selfCheck: { compared: 2, matched: 2 } }, context);
     expect(summary).toContain('action needed');
     expect(summary).toContain('https://github.com/o/r/blob/abc/src/a%20b.ts#L4');
     expect(summary).toContain('Fingerprint self-check: 2 of 2');
     expect(summary).not.toContain('<b>');
+    // Stale acceptances are only reported by full scans (PR scans see changed code only).
+    const stale = [{ fingerprint: 'f'.repeat(16), reason: 'old' }];
+    const prStale = buildSummary({ tools: ['codeql'], groups: { ...groups, stale }, validation: { errors: [], warnings: [] }, gate, tracking: '', mode: 'pr' }, context);
+    const mainStale = buildSummary({ tools: ['codeql'], groups: { ...groups, stale }, validation: { errors: [], warnings: [] }, gate, tracking: '', mode: 'main' }, context);
+    expect(prStale).not.toContain('match nothing');
+    expect(mainStale).toContain('match nothing');
     expect(buildPrComment(summary).startsWith('<!-- security-report:pr-comment -->')).toBe(true);
     const body = issueBody(finding, context);
     expect(fingerprintFromIssue(body)).toBe(finding.fingerprint);
