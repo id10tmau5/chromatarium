@@ -189,6 +189,12 @@ button:disabled {
 :root[data-reduce-motion='true'] *::after {
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
+  /* 0s, not 1ms: transition-property defaults to "all", so any non-zero
+     duration here makes EVERY property transition. WebKit then holds the
+     old value until the next frame, which left text in the previous
+     theme's color after a theme change. A 0s duration creates no
+     transition at all. */
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
