@@ -154,9 +154,11 @@ test('3D views start with WebGPU or fall back to WebGL2, and say which', async (
   await open(page, '#/dive');
   const renderer = await waitForStage(page);
   await expect(page.getByText(renderer === 'webgpu' ? 'Drawing with WebGPU' : 'Drawing with WebGL2')).toBeVisible();
-  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-3d-dive-${renderer}.png` });
   // The fallback warning from three.js is expected where WebGPU is missing.
+  // Checked before the screenshot: Playwright's screenshot adds a <style>
+  // tag, which WebKit reports as a CSP violation.
   expect(problems.filter((p) => !/WebGPU|adapter/i.test(p))).toEqual([]);
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-3d-dive-${renderer}.png`, caret: 'initial' });
 });
 
 test('Dive: keys move the reticle and its color can be used', async ({ page }) => {
@@ -171,9 +173,18 @@ test('Dive: keys move the reticle and its color can be used', async ({ page }) =
     await page.keyboard.press('Shift+E');
   }
   await expect(hex).not.toHaveText(before ?? '');
-  const lighter = await hex.textContent();
+  // The readout updates a few times a second; wait until it settles.
+  let settled = '';
+  await expect
+    .poll(async () => {
+      const now = (await hex.textContent()) ?? '';
+      const same = now === settled;
+      settled = now;
+      return same;
+    }, { intervals: [300] })
+    .toBe(true);
   await page.getByRole('button', { name: 'Use this color' }).click();
-  await expect(page.getByRole('complementary').getByText(lighter ?? '').first()).toBeVisible();
+  await expect(page.getByRole('complementary').getByText(settled).first()).toBeVisible();
 });
 
 test('Light Lab: the primaries mix to white', async ({ page }) => {
@@ -192,7 +203,8 @@ test('Homing flies to a typed color and makes it current', async ({ page }) => {
   await waitForStage(page);
   await page.getByLabel('Color to find').fill('teal');
   await page.getByRole('button', { name: 'Fly there' }).click();
-  await expect(page.getByText(/^Arrived at .*#008080$/)).toBeVisible();
+  // The visible status line (the same words also go to the screen-reader announcer).
+  await expect(page.locator('main .space-tool__status')).toHaveText(/^Arrived at .*#008080$/);
   await expect(page.getByRole('complementary').getByText('#008080').first()).toBeVisible();
 });
 
@@ -201,7 +213,7 @@ test('Shuffle reveals a color on landing', async ({ page }) => {
   await open(page, '#/shuffle');
   await waitForStage(page);
   await page.getByRole('button', { name: 'Shuffle' }).click();
-  await expect(page.getByText(/^Landed on .*#[0-9A-F]{6}$/)).toBeVisible();
+  await expect(page.locator('main .space-tool__status')).toHaveText(/^Landed on .*#[0-9A-F]{6}$/);
 });
 
 test('Demo mode opens in its layout, tours, and gives the layout back on leaving', async ({ page }) => {
