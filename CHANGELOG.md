@@ -43,6 +43,7 @@ Work toward **0.0.1**.
 
 - The 3D tools load on demand, so startup stays about 95 KB of JavaScript (gzipped); `check-bundle-size.mjs` also limits the largest on-demand chunk to 300 KB (D-037). The 3D chunk is about 210 KB.
 - react-three-fiber is not used; three.js is driven directly (D-034 amends D-002).
+- The WebAssembly engine is built with a size-tuned profile and shrunk with `wasm-opt` (Binaryen, pinned and checksum-verified in CI), after the new engine calls took it 0.5 KB over its 150 KB budget.
 - Dive's chosen color keeps its exact OKLCH rather than a rounded hex.
 
 ### Fixed (checkpoint 4)

@@ -365,4 +365,6 @@ On pull requests, new findings at medium or above fail. On the default branch, a
 
 **Decision:** Dive, Shuffle, Homing and demo mode are lazy-loaded, so three.js arrives only when a 3D screen opens. `scripts/check-bundle-size.mjs` enforces three gzipped budgets: startup JavaScript 250 KB, the largest on-demand chunk 300 KB, and the WebAssembly engine 150 KB.
 
-**Why:** The Lobby, Picker and Settings start quickly on slow connections; the 3D chunk (about 210 KB gzipped) is paid for only by people who use 3D.
+The engine is built with its own Cargo profile (`wasm-release`: `opt-level = "z"`, full LTO) and then shrunk with Binaryen's `wasm-opt -Oz`, which CI installs at a pinned version, verified by checksum.
+
+**Why:** The Lobby, Picker and Settings start quickly on slow connections; the 3D chunk (about 210 KB gzipped) is paid for only by people who use 3D. The engine went over its budget by 0.5 KB when Light Lab's mixing arrived; tuning the build for size beats raising the limit.
