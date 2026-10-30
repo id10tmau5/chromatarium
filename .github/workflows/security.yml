@@ -2,8 +2,8 @@
 # Name:             security.yml
 # Author:           Rocky Cooper (id10tmau5)
 # Version:          0.0.1
-# Description:      Security scanning: CodeQL static analysis (workflows, and
-#                   JavaScript/TypeScript once the web app exists) and
+# Description:      Security scanning: CodeQL static analysis (workflows,
+#                   Rust, and JavaScript/TypeScript once the web app exists) and
 #                   OSV-Scanner for known vulnerabilities in every lockfile.
 #                   Runs on pushes, pull requests and weekly, so newly
 #                   disclosed vulnerabilities are caught without new commits.
@@ -61,10 +61,11 @@ jobs:
         run: |
           # "actions" scans our own workflow files for injection and
           # permission problems; it always applies.
+          # "rust" covers the CLI, settings and portable server crates.
           if [ -f apps/web/package.json ]; then
-            echo 'languages=["actions","javascript-typescript"]' >> "$GITHUB_OUTPUT"
+            echo 'languages=["actions","javascript-typescript","rust"]' >> "$GITHUB_OUTPUT"
           else
-            echo 'languages=["actions"]' >> "$GITHUB_OUTPUT"
+            echo 'languages=["actions","rust"]' >> "$GITHUB_OUTPUT"
           fi
       - id: probe
         name: Is GitHub code scanning available?
@@ -198,13 +199,13 @@ jobs:
           # Pull request: compare with tracked issues, comment, annotate.
           # Default branch (push, schedule, manual): keep issues in sync.
           if [ "$CODE_SCANNING" = "true" ]; then
-            mode=report
+            mode="report"
           elif [ "$EVENT_NAME" = "pull_request" ]; then
-            mode=pr
+            mode="pr"
           elif [ "$REF" = "$DEFAULT_REF" ]; then
-            mode=main
+            mode="main"
           else
-            mode=report
+            mode="report"
           fi
           node scripts/security-report.mjs report \
             --mode "$mode" \

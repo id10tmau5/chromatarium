@@ -24,6 +24,26 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 Work toward **0.0.1**.
 
+### Added (checkpoint 5: runtimes)
+
+- **Portable app** (`apps/server`, `chromatarium-server`): one file with the web app built in. Opens your browser on `http://127.0.0.1:4747/` (any free port if that's taken), serves your real `chromatarium.config.json` (from `--config`, `$CHROMATARIUM_CONFIG`, or beside the program), and sends full security headers. Options: `--host`, `--port`, `--config`, `--read-only`, `--allow-remote-saves`, `--no-open`, `--allow-host`. Each request runs on its own thread; text files are served gzip-compressed (D-038).
+- **Save to settings file:** under the portable app or Docker, Settings has a button that writes the current settings straight to the config file, then uses that file as the config layer.
+- **Offline and install:** a service worker stores the app after one visit, so it starts with no network, including the 3D views; a web app manifest and icons make it installable (D-039).
+- **Docker image:** about 7 MB, from `scratch`, non-root, settings in a `/config` volume, for amd64 and arm64 (D-040).
+- **Hosting:** a `_headers` file shared by Cloudflare Pages and Netlify, and Vercel's `vercel.json`, with the same security headers as the portable app plus HSTS; GitHub Pages notes; a deploy workflow that switches on per host when its secrets exist (GitHub Pages: public repositories only), with Netlify and Vercel deployed through their APIs by `scripts/deploy-host.mjs` and wrangler pinned by lockfile (D-041).
+- **Releases:** a `v*` tag builds binaries for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows, pushes and smoke-tests the Docker image on GitHub Container Registry, then publishes the binaries with `SHA256SUMS` (D-042).
+- CodeQL now also scans the Rust code.
+
+### Security (checkpoint 5)
+
+- The portable server only answers to loopback host names, needs a per-run token and a same-origin page for saves, keeps saving off on a network address unless `--allow-remote-saves`, and limits how many requests run at once.
+
+### Changed (checkpoint 5)
+
+- The CLI's file export now uses the shared safe writer in `chromatarium-config::file` (temporary file, then rename; symbolic links refused), also used by the portable app.
+- The page's Content Security Policy adds `worker-src 'self'` and `manifest-src 'self'` for offline support.
+- CI's web build setup moved into a shared action (`.github/actions/web-build-setup`), also used by releases and deploys; Dependabot watches it.
+
 ### Added (checkpoint 4: Dive, autopilot, Light Lab and demo mode)
 
 - **3D renderer:** three.js `WebGPURenderer`, using WebGPU where it works and WebGL2 automatically everywhere else (D-005, D-034). Each 3D view says which it is using; a browser with neither gets a plain message and a link to the Picker. Views draw only when something changes, so a still view costs no CPU or battery. `?renderer=webgl` forces WebGL2 for troubleshooting.

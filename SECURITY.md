@@ -69,7 +69,7 @@ These are enforced in code review and CI.
 - Strict CSP (Content Security Policy) on every built page: only the app's own files may load, and `wasm-unsafe-eval` is the single extra permission, needed to compile WebAssembly (it does not allow `eval`). Runtimes that can send headers repeat the policy as a header.
 - Shared links accept only a 3- or 6-digit hex color; anything else is ignored. Settings from files, imports and browser storage are size-limited and re-validated by the engine before use.
 - The web app stores nothing in the browser unless "Remember settings" is on, and then only the settings that differ from the defaults.
-- The local server listens on `127.0.0.1` only by default and requires a per-session token for any endpoint that writes files or relays to LAN devices.
+- The local server listens on `127.0.0.1` only by default, answers only to loopback host names, and requires a per-run token from a same-origin page for any endpoint that writes files (or, later, relays to LAN devices). On a network address, saving is off unless started with `--allow-remote-saves`, which the Docker image sets; publish its port on `127.0.0.1` to keep it private.
 
 **Supply chain**
 

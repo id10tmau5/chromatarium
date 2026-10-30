@@ -14,7 +14,7 @@
 
 import { err, ok, type Engine, type Result, type Settings } from '@chromatarium/core-wasm';
 import { createStore, type Store } from '../app/store';
-import type { FileStatus } from './config-file';
+import type { ConfigFileResult, FileStatus } from './config-file';
 import {
   deepMerge,
   getPath,
@@ -65,6 +65,11 @@ export interface SettingsService {
   sourceOf(key: string): LayerName;
   /** A minimal settings file holding only non-default values. */
   exportFile(): JsonObject;
+  /**
+   * Uses a freshly saved config file: it becomes the file layer, and the
+   * session and saved changes it now contains are cleared.
+   */
+  adoptFile(file: ConfigFileResult): Result<Settings>;
 }
 
 /** The `$schema` reference written into exported files. */
@@ -156,6 +161,13 @@ export function createSettingsService(engine: Engine, init: SettingsInit): Setti
     exportFile: () => {
       const effective = store.get().effective as unknown as JsonObject;
       return { $schema: SCHEMA_REFERENCE, schemaVersion: getPath(effective, 'schemaVersion') ?? 1, ...overrides(effective, defaults) };
+    },
+    adoptFile: (file) => {
+      const result = commit({ ...layers(), file: file.layer, saved: {}, session: {} });
+      if (result.ok) {
+        store.set((state) => ({ ...state, fileStatus: file.status }));
+      }
+      return result;
     },
   };
 }

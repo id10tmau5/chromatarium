@@ -10,18 +10,20 @@
 #                   crates/chromatarium-core/Cargo.toml,
 #                   crates/chromatarium-config/Cargo.toml,
 #                   crates/chromatarium-cli/Cargo.toml,
-#                   crates/chromatarium-wasm/Cargo.toml
+#                   crates/chromatarium-wasm/Cargo.toml,
+#                   apps/server/Cargo.toml
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ==============================================================================
 
 [workspace]
-# Every crate lives under crates/. Add new crates here AND to the table in
-# docs/ARCHITECTURE.md so the two never drift apart.
+# Library crates live under crates/, apps under apps/. Add new crates here
+# AND to the table in docs/ARCHITECTURE.md so the two never drift apart.
 members = [
     "crates/chromatarium-core",
     "crates/chromatarium-config",
     "crates/chromatarium-cli",
     "crates/chromatarium-wasm",
+    "apps/server",
 ]
 # The fuzz crates need a nightly compiler, so each is its own workspace and
 # is built only by the fuzz CI workflow (see .github/workflows/fuzz.yml).

@@ -29,6 +29,10 @@ Run from the repository root (or drop `--filter …` inside this folder).
 | `pnpm e2e` | Browser tests against `dist/` (set `E2E_BROWSERS=chromium` to run one browser) |
 | `pnpm check:bundle` | Checks the performance budget of the last build |
 
+## Offline and install
+
+Built apps register a service worker (`pwa/service-worker.js`; the build writes `dist/sw.js` with the list of files to store) and ship `public/manifest.webmanifest`, so after one visit the app starts without a network and can be installed. Development servers skip it, so code changes always show. A new version takes over once every tab of the old one is closed. Under the portable server, `src/state/local-server.ts` finds the session and Settings can save straight to the config file.
+
 `dist/` is a plain static site: copy it anywhere. Add `?renderer=webgl` to a 3D screen's address (for example `#/dive?renderer=webgl`) to force WebGL2 when troubleshooting. Edit `dist/chromatarium.config.json` to change the defaults for everyone who uses that copy.
 
 ## Layout

@@ -7,7 +7,7 @@
 //                   Schema generation, and holds the drift tests that keep
 //                   the committed schema and defaults files in sync.
 // Requirements:     Rust 1.85+ (edition 2024)
-// Associated Files: settings.rs, validate.rs, path.rs, error.rs,
+// Associated Files: settings.rs, validate.rs, path.rs, error.rs, file.rs,
 //                   ../../../config/chromatarium.schema.json,
 //                   ../../../config/chromatarium.config.json
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -21,11 +21,13 @@
 //! * [`parse_settings`] loads and fully validates a settings file.
 //! * [`path`] edits individual settings by dotted key (`ui.layout`).
 //! * [`schema_json`] generates the JSON Schema the web app and editors use.
+//! * [`file`](mod@file) reads and writes settings files safely (CLI and local server).
 //!
 //! Settings files may be partial: only the settings that differ from the
 //! defaults need to be present.
 
 pub mod error;
+pub mod file;
 pub mod path;
 pub mod settings;
 pub mod validate;

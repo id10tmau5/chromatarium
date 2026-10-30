@@ -124,8 +124,8 @@ is_exempt() {
         .nvmrc | */.nvmrc) return 0 ;;
         # tsconfig files are JSONC and DO get headers, so check them first
         tsconfig*.json | */tsconfig*.json) return 1 ;;
-        # Plain JSON has no comment syntax
-        *.json) return 0 ;;
+        # Plain JSON (and the JSON web app manifest) has no comment syntax
+        *.json | *.webmanifest) return 0 ;;
         # Binary assets
         *.png | *.jpg | *.jpeg | *.gif | *.webp | *.ico | *.woff | *.woff2 | *.wasm | *.mp4 | *.webm | *.zip) return 0 ;;
     esac

@@ -11,6 +11,8 @@
 
 # ---- Rust build output -------------------------------------------------------
 /target/
+# Staging folder for release archives and Docker binaries
+/build/
 **/*.rs.bk
 
 # ---- Node / web build output -------------------------------------------------

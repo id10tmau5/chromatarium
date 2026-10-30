@@ -1,0 +1,53 @@
+# ==============================================================================
+# Name:             Cargo.toml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Manifest for chromatarium-server, the portable app: one
+#                   binary with the web app built in, serving it on this
+#                   computer (127.0.0.1 by default) with full security
+#                   headers, and saving settings straight to the config file.
+# Requirements:     Rust toolchain pinned in rust-toolchain.toml; a built
+#                   apps/web/dist for a release (a placeholder page otherwise)
+# Associated Files: build.rs, src/, tests/server.rs,
+#                   ../../crates/chromatarium-config/Cargo.toml,
+#                   ../../deploy/docker/Dockerfile
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+[package]
+name = "chromatarium-server"
+description = "The portable Chromatarium app: a local web server with the app built in."
+license = "AGPL-3.0-or-later"
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "chromatarium-server"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+chromatarium-config = { path = "../../crates/chromatarium-config", version = "0.0.1" }
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12.0"     # small, synchronous HTTP server (MIT OR Apache-2.0)
+include_dir = "0.7.4"    # embeds the built web app in the binary (MIT)
+getrandom = "0.4.3"      # the per-run token comes from the OS random source
+
+[build-dependencies]
+flate2 = "1.1.9"         # gzip copies of the web app's text files (MIT OR Apache-2.0)
+
+[dev-dependencies]
+proptest.workspace = true

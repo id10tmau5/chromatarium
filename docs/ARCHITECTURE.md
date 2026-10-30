@@ -61,7 +61,7 @@ flowchart TB
 | `packages/i18n` | TypeScript | AGPL-3.0-or-later | UI strings and the lookup function | ✅ Checkpoint 3 |
 | `apps/web` | TypeScript (React, three.js) | AGPL-3.0-or-later | The Chromatarium web app | ✅ Checkpoints 3–4 |
 | `packages/ui` | TypeScript | AGPL-3.0-or-later | Shared components, split out of `apps/web` once a second app needs them | Deferred |
-| `apps/server` | Rust | AGPL-3.0-or-later | Portable binary that embeds and serves the web app | Checkpoint 5 |
+| `apps/server` | Rust | AGPL-3.0-or-later | Portable binary that embeds and serves the web app and saves settings to the config file (D-038) | ✅ Checkpoint 5 |
 
 **Rule:** when a crate or package is added, add it to this table and to the workspace manifest in the same pull request.
 
@@ -179,17 +179,35 @@ The same static build runs everywhere. Only the wrapper differs.
 
 | Runtime | How it serves the app | Extra powers |
 |---|---|---|
-| GitHub Pages | Static hosting | None (no custom headers) |
-| Cloudflare | Static assets with `_headers` | Security headers, COOP/COEP |
-| Vercel | Static output with `vercel.json` | Security headers, COOP/COEP |
-| Portable binary | Rust server with the app embedded, on `127.0.0.1` | Writes the config file; LAN relay for smart bulbs |
-| Docker | The portable server in a minimal image | Same as the binary, plus volume-mounted config |
+| GitHub Pages | Static hosting | None (no custom headers; `<meta>` CSP only) |
+| Cloudflare | Static assets with `_headers` (shared with Netlify) | Security headers, COOP/COEP, HSTS |
+| Netlify | Static assets with the same `_headers` | Security headers, COOP/COEP, HSTS |
+| Vercel | Static output with `vercel.json` | Security headers, COOP/COEP, HSTS |
+| Portable binary | Rust server with the app embedded, on `127.0.0.1` (D-038) | Security headers, COOP/COEP; writes the config file; LAN relay for smart bulbs (0.5) |
+| Docker | The portable server in a `scratch` image, non-root (D-040) | Same as the binary, with the config in a volume |
+
+Every runtime also gets offline support and installability from the service worker and manifest in the build (D-039). Hosted deploys switch themselves on from repository secrets (D-041); tagged releases build everything else (D-042).
+
+```mermaid
+sequenceDiagram
+    participant Page as Settings page
+    participant Server as chromatarium-server (127.0.0.1)
+    participant File as chromatarium.config.json
+    Page->>Server: GET /api/session (Host checked)
+    Server-->>Page: token, file path, writable
+    Page->>Server: PUT /api/config + token (Host, Origin, Sec-Fetch-Site, type checked)
+    Server->>Server: size limit, full validation
+    Server->>File: write temp file, rename into place
+    Server-->>Page: saved
+    Page->>Server: GET /chromatarium.config.json
+    Note over Page: the file becomes the config layer
+```
 
 Opening `index.html` straight from disk (`file://`) is not supported: browsers block WASM loading, the camera and offline caching there. The portable binary exists to make "double-click and go" work properly.
 
 ## Configuration
 
-The settings model, validation and CLI commands are done (checkpoint 2); the web settings editor arrives in checkpoint 3.
+The settings model, validation and CLI commands arrived in checkpoint 2, the web settings editor in checkpoint 3, and saving straight to the file (portable app and Docker) in checkpoint 5.
 
 Settings are defined once, as Rust types in `crates/chromatarium-config/src/settings.rs`. From those types come `config/chromatarium.schema.json` (JSON Schema) and `config/chromatarium.config.json` (every default). The web settings screen is generated from the schema. Tests fail if either file falls out of date, so the code, files and editor cannot drift apart.
 
@@ -212,17 +230,17 @@ built-in defaults  <  config file  <  saved settings (opt-in)  <  this session
 - Changes show a diff before they apply.
 - The config file carries a schema version; older files are migrated forward instead of rejected.
 - Validation rejects oversized files, wrong types, out-of-range values and prototype-pollution keys (`__proto__`, `constructor`, `prototype`), with messages that explain the fix.
-- Saving: hosted runtimes download the updated file; the portable binary and Docker write it through a localhost-only endpoint guarded by a per-session token.
+- Saving: hosted runtimes download the updated file; the portable binary and Docker write it through a local-only endpoint guarded by a per-run token (see the diagram under [Runtimes](#runtimes)). After a save, the file becomes the config layer and the session and saved changes it now holds are cleared.
 - The CLI offers the same operations: `chromatarium config path | show | keys | get | set | unset | reset | validate | init | schema`.
 
 ## Security model
 
-- **No network by default.** The app makes no third-party requests unless the user turns on an opt-in feature (such as Google Fonts), and the CSP only allows what is needed.
-- **Content Security Policy** (D-031) on built pages: `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. No inline scripts; assets are never inlined as `data:` URIs.
+- **No network by default.** The app makes no third-party requests, and the CSP only allows what is needed. **(planned)** Opt-in features that reach out (such as Google Fonts) will each widen the policy only when turned on.
+- **Content Security Policy** (D-031) on built pages: `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `manifest-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. No inline scripts; assets are never inlined as `data:` URIs. Hosts that send headers repeat it with `frame-ancestors 'none'`; a test keeps the server, Cloudflare, Vercel and page policies identical.
 - **Untrusted input** (typed colors, shared links, settings files, saved data) is validated by the engine or a strict pattern before use. Settings keys refuse `__proto__`, `constructor` and `prototype`. ESLint bans `innerHTML`, `dangerouslySetInnerHTML`, `document.write` and `eval`.
 - **Hosted copies cannot reach your LAN.** Browsers block a hosted HTTPS page from calling plain-HTTP devices on a local network. Smart-bulb sync therefore runs through the portable binary or Docker, which relay to the device.
-- **Local server:** binds to `127.0.0.1` by default; write and relay endpoints require a per-session token; request bodies are size-limited and validated.
-- **Uploads** (images, audio, MIDI) are size- and type-checked, then decoded in a Web Worker so a malformed file cannot freeze the UI.
+- **Local server** (D-038): binds to `127.0.0.1` by default; answers only to loopback host names (DNS-rebinding protection); saves need the per-run token, a same-origin page and a JSON body, are off on a network address unless `--allow-remote-saves` (which the Docker image sets), are size-limited and validated, and are written atomically without following symbolic links. Each request runs on its own thread (32 at most), so a slow client can't stall the rest.
+- **(planned) Uploads** (images, audio, MIDI) are size- and type-checked, then decoded in a Web Worker so a malformed file cannot freeze the UI.
 - Details of the supply-chain and CI hardening are in [SECURITY.md](../SECURITY.md).
 
 ## Telemetry

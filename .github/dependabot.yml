@@ -37,8 +37,18 @@ updates:
       npm-minor-patch:
         update-types: [minor, patch]
 
+  # The pinned deploy tool (wrangler), outside the pnpm workspace.
+  - package-ecosystem: npm
+    directory: "/deploy/tools"
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci(deps)"
+
   - package-ecosystem: github-actions
-    directory: "/"
+    # The workflows, plus the shared setup action they use.
+    directories: ["/", "/.github/actions/*"]
     schedule:
       interval: weekly
       day: monday
