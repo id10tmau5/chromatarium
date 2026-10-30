@@ -15,12 +15,15 @@ import { render, type RenderResult } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { createServices, ServicesProvider, type Services } from '../app/services';
 import type { JsonObject } from '../state/layers';
+import type { LocalSession } from '../state/local-server';
 
 /** Options for a test service set. */
 export interface TestServiceOptions {
   readonly file?: JsonObject;
   readonly saved?: JsonObject | null;
   readonly initialColor?: string;
+  /** Pretend to run under the portable server. */
+  readonly local?: LocalSession | null;
 }
 
 /** Fresh services on the stub engine. */
@@ -28,7 +31,7 @@ export function makeServices(options: TestServiceOptions = {}): Services {
   return createServices(
     createStubEngine(),
     { file: options.file ?? {}, fileStatus: { kind: options.file ? 'loaded' : 'absent' }, saved: options.saved ?? null },
-    options.initialColor ? { initialColor: options.initialColor } : {},
+    { ...(options.initialColor ? { initialColor: options.initialColor } : {}), local: options.local ?? null },
   );
 }
 

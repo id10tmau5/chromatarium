@@ -16,10 +16,12 @@
 
 use std::fs;
 use std::io::{IsTerminal, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use chromatarium_core::ansi::{self, Layer};
 use chromatarium_core::{Color, nearest_ansi256};
+
+use chromatarium_config::file::write_atomic;
 
 use crate::cli::ColorChoice;
 use crate::exit::CliError;
@@ -117,39 +119,15 @@ pub fn note(text: &str) {
 ///
 /// [`CliError::FileExists`] or [`CliError::Io`].
 pub fn write_file_safely(path: &Path, contents: &str, force: bool) -> Result<(), CliError> {
-    let io_error = |detail: String| CliError::Io {
+    if !force && fs::symlink_metadata(path).is_ok_and(|meta| meta.is_file()) {
+        return Err(CliError::FileExists(path.to_path_buf()));
+    }
+    // Links, folders and the temporary-file-then-rename dance are handled by
+    // the shared writer (also used by the local server).
+    write_atomic(path, contents).map_err(|error| CliError::Io {
         path: path.to_path_buf(),
-        detail,
-    };
-    if let Ok(meta) = fs::symlink_metadata(path) {
-        if meta.file_type().is_symlink() {
-            return Err(io_error(
-                "is a symbolic link; write to the real file instead".to_owned(),
-            ));
-        }
-        if meta.is_dir() {
-            return Err(io_error("is a folder; give a file name instead".to_owned()));
-        }
-        if !force {
-            return Err(CliError::FileExists(path.to_path_buf()));
-        }
-    }
-    let temp = temp_path_for(path);
-    fs::write(&temp, contents).map_err(|e| io_error(e.to_string()))?;
-    if let Err(error) = fs::rename(&temp, path) {
-        // Best effort clean-up; the rename error is the one worth reporting.
-        let _ = fs::remove_file(&temp);
-        return Err(io_error(error.to_string()));
-    }
-    Ok(())
-}
-
-/// A temporary file name next to `path`: `.name.tmp-<process id>`.
-fn temp_path_for(path: &Path) -> PathBuf {
-    let name = path
-        .file_name()
-        .map_or_else(|| "output".into(), |n| n.to_string_lossy().into_owned());
-    path.with_file_name(format!(".{name}.tmp-{}", std::process::id()))
+        detail: error.to_string(),
+    })
 }
 
 /// Reads a text file with a size limit, checked before reading so a huge

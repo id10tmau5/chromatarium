@@ -56,6 +56,11 @@ Each decision has an ID that code comments and docs can reference (for example "
 | D-035 | Light mixing in the core, in linear light | Accepted |
 | D-036 | Demo recorder on the device (MediaRecorder) | Accepted |
 | D-037 | 3D tools load on demand, with gzipped budgets | Accepted |
+| D-038 | Portable server: tiny_http, app embedded, local-only saves | Accepted |
+| D-039 | Offline support with a hand-written service worker | Accepted |
+| D-040 | Docker image from scratch, with prebuilt static binaries | Accepted |
+| D-041 | Hosted deploys switch on by secrets; one header source | Accepted |
+| D-042 | Releases on version tags: five targets, checksums, GHCR | Accepted |
 
 ---
 
@@ -368,3 +373,43 @@ On pull requests, new findings at medium or above fail. On the default branch, a
 The engine is built with its own Cargo profile (`wasm-release`: `opt-level = "z"`, full LTO) and then shrunk with Binaryen's `wasm-opt -Oz`, which CI installs at a pinned version, verified by checksum.
 
 **Why:** The Lobby, Picker and Settings start quickly on slow connections; the 3D chunk (about 210 KB gzipped) is paid for only by people who use 3D. The engine went over its budget by 0.5 KB when Light Lab's mixing arrived; tuning the build for size beats raising the limit.
+
+### D-038: Portable server: tiny_http, the app embedded, local-only saves
+
+**Date:** 2026-10-30
+
+**Decision:** `apps/server` is a synchronous `tiny_http` server on four threads, with the built web app embedded by `include_dir` (source maps left out). It listens on `127.0.0.1:4747` by default (any free port if that's busy), opens the browser with the system's own opener, and serves the real settings file at `/chromatarium.config.json`. Settings saves go to `PUT /api/config` and need: a loopback `Host` (or an `--allow-host` name), the per-run token from `GET /api/session` (32 random bytes, compared in constant time), a same-origin `Origin`/`Sec-Fetch-Site` when present, and `Content-Type: application/json`. The body is size-limited, fully validated, then written to a temporary file and renamed into place, refusing symbolic links. That safe write (`chromatarium-config::file`) is shared with the CLI.
+
+**Why:** A local app sees one user, so an async runtime (tokio, hyper, axum) would add hundreds of dependencies for nothing; tiny_http and include_dir are small, permissively licensed and audited by cargo-deny. The checks follow how browsers attack local servers: the Host check stops DNS rebinding, the token stops other sites (they can't read it without CORS), and the JSON type stops plain form posts. The system opener replaced the `webbrowser` crate, which pulled in Android and Apple bindings and a second copy of `syn`.
+
+### D-039: Offline support with a hand-written service worker
+
+**Date:** 2026-10-30
+
+**Decision:** The build writes `sw.js` from `apps/web/pwa/service-worker.js`, filling in the list of files to store and a cache name hashed from their contents. It stores everything needed to start (not source maps, old `.woff` fonts or non-Latin font subsets, which are stored on first use). Pages and the settings file are fetched network-first; `/api/` is never stored; everything else is cache-first. A new version waits until every tab of the old one is closed. It registers only in built apps, in secure contexts, after the page loads. `manifest.webmanifest` and PNG icons (including a maskable one) make the app installable.
+
+**Why:** About 100 lines do the job, against Workbox and a plugin with many dependencies; the behavior is easy to read and test. Waiting for tabs to close means a running page never loads a chunk from a different version.
+
+### D-040: Docker image from scratch, with prebuilt static binaries
+
+**Date:** 2026-10-30
+
+**Decision:** `deploy/docker/Dockerfile` starts from `scratch` and copies a static Linux binary (musl) for the target platform, the default settings file and its schema. It runs as user 65532 with settings in the `/config` volume. The binaries are built before the image (by the release workflow for amd64 and arm64).
+
+**Why:** A static binary needs no operating system, so the image is about 7 MB with nothing else to patch. Copying prebuilt binaries builds a multi-platform image in seconds without emulating ARM, and the same binaries are the ones in the release archives.
+
+### D-041: Hosted deploys switch on by secrets; one header source
+
+**Date:** 2026-10-30
+
+**Decision:** `deploy.yml` runs after CI passes for a push to `main` in this repository (never for a pull request) or by hand. Cloudflare Pages and Vercel deploy only when their secrets exist; GitHub Pages only when the repository is public. The server's `headers.rs` is the reference for security headers; a test fails if Cloudflare's `_headers`, Vercel's `vercel.json` or the page's `<meta>` policy disagree. The web build is set up by one composite action shared by CI, releases and deploys.
+
+**Why:** Nothing fails or needs editing until a host is wanted, and Pages on a private repository needs a paid plan. One header source and one build setup mean every runtime is equally strict and built the same way.
+
+### D-042: Releases on version tags
+
+**Date:** 2026-10-30
+
+**Decision:** Pushing `vX.Y.Z` (which must match `Cargo.toml`) builds the web app once, then `chromatarium-server` for Linux x86_64 and ARM64 (static, musl), macOS Intel and Apple silicon, and Windows x86_64 (static C runtime). Each archive holds the program, the default settings file and schema, the license and the README. The release lists SHA-256 checksums in `SHA256SUMS`, and the Docker image goes to `ghcr.io/id10tmau5/chromatarium` (version tag, plus `latest` for non-pre-releases). Only first-party actions and the Docker CLI are used for publishing.
+
+**Why:** Static binaries run on any distribution or Windows install without extra runtimes. Checksums let people verify downloads. Keeping third-party actions out of the publishing jobs, which hold write tokens, shrinks the supply-chain risk.

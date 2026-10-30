@@ -85,6 +85,12 @@ export default tseslint.config(
     },
   },
 
+  // The service worker runs in its own global scope, not Node or a page.
+  {
+    files: ['**/pwa/service-worker.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+
   // Tests and Node-side config files may use Node globals.
   {
     files: ['**/test/**', '**/*.test.ts', '**/*.test.tsx', '**/e2e/**', '**/*.config.ts'],

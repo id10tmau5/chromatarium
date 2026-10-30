@@ -1,0 +1,17 @@
+# ==============================================================================
+# Name:             .dockerignore
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Keeps the Docker build context to the few files the
+#                   image uses (deploy/docker/Dockerfile): the prebuilt
+#                   binaries and the default settings files. Everything else
+#                   is left out, so builds are fast and nothing private leaks.
+# Requirements:     Docker
+# Associated Files: deploy/docker/Dockerfile
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+*
+!build/docker/linux-*/chromatarium-server
+!config/chromatarium.config.json
+!config/chromatarium.schema.json

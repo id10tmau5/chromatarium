@@ -29,6 +29,12 @@
   font-size: var(--text-sm);
 }
 
+/* Confirmation after saving to the settings file. */
+.settings__note {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere; /* long file paths wrap instead of overflowing */
+}
+
 .settings__toolbar,
 .settings__confirm {
   display: flex;

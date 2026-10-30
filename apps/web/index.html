@@ -8,7 +8,8 @@
                     message shows until the color engine loads, and a
                     <noscript> notice explains that the app needs JavaScript.
   Requirements:     A current browser (see the README's support matrix)
-  Associated Files: src/main.tsx, vite.config.ts, public/favicon.svg
+  Associated Files: src/main.tsx, vite.config.ts, public/favicon.svg,
+                    public/manifest.webmanifest, public/icons/
   SPDX-License-Identifier: AGPL-3.0-or-later
   ==============================================================================
 -->
@@ -18,7 +19,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Chromatarium: explore, convert and name colors. Fast, private and accessible." />
     <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0d0c14" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <title>Chromatarium</title>
   </head>
   <body>

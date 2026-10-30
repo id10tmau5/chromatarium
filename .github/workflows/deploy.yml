@@ -1,0 +1,207 @@
+# ==============================================================================
+# Name:             deploy.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Publishes the web app to whichever hosts are set up,
+#                   after CI passes on main (or when started by hand). Each
+#                   host is optional and switches itself on:
+#                     - Cloudflare Pages: secrets CLOUDFLARE_API_TOKEN and
+#                       CLOUDFLARE_ACCOUNT_ID (project name: repository
+#                       variable CLOUDFLARE_PAGES_PROJECT, default
+#                       "chromatarium")
+#                     - Vercel: secrets VERCEL_TOKEN, VERCEL_ORG_ID and
+#                       VERCEL_PROJECT_ID
+#                     - GitHub Pages: only when the repository is public
+#                       (Pages on a private repository needs a paid plan),
+#                       and Pages is set to "GitHub Actions" in Settings
+#                   With none set up, the workflow finishes without building.
+# Requirements:     GitHub Actions
+# Associated Files: ci.yml, ../actions/web-build-setup/action.yml,
+#                   ../../deploy/cloudflare/_headers, ../../deploy/vercel/vercel.json,
+#                   ../../deploy/README.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploys happen one at a time, and a newer one replaces a queued older one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # Which hosts are set up. Only green CI runs for pushes to this repository's
+  # main branch count (never a pull request, even one from a branch named main).
+  # ----------------------------------------------------------------------------
+  detect:
+    name: Choose hosts
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.pick.outputs.cloudflare }}
+      vercel: ${{ steps.pick.outputs.vercel }}
+      pages: ${{ steps.pick.outputs.pages }}
+      any: ${{ steps.pick.outputs.any }}
+    steps:
+      - id: pick
+        env:
+          # Secrets can't be tested in `if:`, so their presence is turned
+          # into plain true/false outputs here (the values never leave).
+          HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_VERCEL: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
+          PUBLIC: ${{ github.event.repository.visibility == 'public' }}
+          # The commit CI tested, and the commit main points at now.
+          TESTED: ${{ github.event.workflow_run.head_sha || github.sha }}
+          CURRENT: ${{ github.sha }}
+        run: |
+          any=false
+          if [ "$HAS_CLOUDFLARE" = true ] || [ "$HAS_VERCEL" = true ] || [ "$PUBLIC" = true ]; then any=true; fi
+          # Deploy only what CI tested. If main has moved on, that newer
+          # commit's own CI run will deploy it.
+          if [ "$TESTED" != "$CURRENT" ]; then
+            any=false
+            echo "main has moved on since this CI run; the newer commit will deploy." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          {
+            echo "cloudflare=$HAS_CLOUDFLARE"
+            echo "vercel=$HAS_VERCEL"
+            echo "pages=$PUBLIC"
+            echo "any=$any"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Deploy targets"
+            echo "| Host | Set up |"
+            echo "|---|---|"
+            echo "| Cloudflare Pages | $HAS_CLOUDFLARE |"
+            echo "| Vercel | $HAS_VERCEL |"
+            echo "| GitHub Pages (public repositories only) | $PUBLIC |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ----------------------------------------------------------------------------
+  # One build, used by every host.
+  # ----------------------------------------------------------------------------
+  build:
+    name: Build the web app
+    needs: detect
+    if: needs.detect.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      # The default ref: main's current commit, checked above to be the one CI tested.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/web-build-setup
+      - name: Build (real WebAssembly engine)
+        env:
+          CHROMATARIUM_REQUIRE_WASM_OPT: '1'
+        run: pnpm build
+      - name: Performance budget
+        run: pnpm check:bundle
+      - name: Leave out source maps
+        run: find apps/web/dist -name '*.map' -delete
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: apps/web/dist
+          retention-days: 7
+      # Cloudflare and Vercel read their header files from the folder itself.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: host-configs
+          path: |
+            deploy/cloudflare/_headers
+            deploy/vercel/vercel.json
+          retention-days: 7
+
+  # ----------------------------------------------------------------------------
+  cloudflare:
+    name: Cloudflare Pages
+    needs: [detect, build]
+    if: needs.detect.outputs.cloudflare == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: host-configs
+          path: configs
+      # The runner's own Node.js runs the pinned host CLI.
+      - name: Upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'chromatarium' }}
+        run: |
+          cp configs/cloudflare/_headers site/_headers
+          npx --yes wrangler@4.156.0 pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+
+  # ----------------------------------------------------------------------------
+  vercel:
+    name: Vercel
+    needs: [detect, build]
+    if: needs.detect.outputs.vercel == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: host-configs
+          path: configs
+      - name: Upload
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          cp configs/vercel/vercel.json site/vercel.json
+          # GitHub masks the token in logs; VERCEL_ORG_ID and VERCEL_PROJECT_ID
+          # (from the environment) pick the project.
+          npx --yes vercel@65.8.0 deploy site --prod --yes --token "$VERCEL_TOKEN"
+
+  # ----------------------------------------------------------------------------
+  # GitHub Pages can't send custom headers, so the <meta> Content Security
+  # Policy in index.html is what protects it there (see deploy/README.md).
+  # ----------------------------------------------------------------------------
+  pages:
+    name: GitHub Pages
+    needs: [detect, build]
+    if: needs.detect.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write                 # publish
+      id-token: write              # prove the upload came from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

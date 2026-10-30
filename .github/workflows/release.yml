@@ -1,0 +1,256 @@
+# ==============================================================================
+# Name:             release.yml
+# Author:           Rocky Cooper (id10tmau5)
+# Version:          0.0.1
+# Description:      Publishes a release when a version tag (v1.2.3) is
+#                   pushed: builds the web app once with the real engine,
+#                   then the portable server (web app built in) for Linux
+#                   x86_64 and ARM64 (static), macOS Intel and Apple
+#                   silicon, and Windows x86_64; smoke-tests each one that
+#                   can run on its builder; publishes the archives with
+#                   SHA-256 checksums as a GitHub release; and pushes a
+#                   multi-platform Docker image to GitHub Container Registry.
+# Requirements:     GitHub Actions; a tag matching v* whose version equals
+#                   the workspace version in Cargo.toml
+# Associated Files: ../actions/web-build-setup/action.yml, ci.yml,
+#                   ../../deploy/docker/Dockerfile, ../../.dockerignore,
+#                   ../../apps/server/, ../../CHANGELOG.md
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# ==============================================================================
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One release per tag at a time; never cancelled half-published.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # The tag must match the version in Cargo.toml, so archives are named right.
+  # ----------------------------------------------------------------------------
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - id: check
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error title=Version mismatch::The tag is $TAG but Cargo.toml says $version. Tag v$version, or bump the version first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # ----------------------------------------------------------------------------
+  # The web app, built once and embedded in every binary.
+  # ----------------------------------------------------------------------------
+  web:
+    name: Web app
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/web-build-setup
+      - name: Build (real WebAssembly engine)
+        env:
+          CHROMATARIUM_REQUIRE_WASM_OPT: '1'
+        run: pnpm build
+      - name: Performance budget
+        run: pnpm check:bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 7
+
+  # ----------------------------------------------------------------------------
+  # The portable server for each platform.
+  # ----------------------------------------------------------------------------
+  binaries:
+    name: Server (${{ matrix.target }})
+    needs: [version, web]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl,  os: ubuntu-latest,  archive: tar.gz, runs: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest,  archive: tar.gz, runs: false }
+          - { target: x86_64-apple-darwin,        os: macos-latest,   archive: tar.gz, runs: false }
+          - { target: aarch64-apple-darwin,       os: macos-latest,   archive: tar.gz, runs: true }
+          - { target: x86_64-pc-windows-msvc,     os: windows-latest, archive: zip,    runs: true }
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+      # Static linking: Windows without the Visual C++ runtime installed;
+      # Linux through musl (Rust's own copy, so any distribution works).
+      RUSTFLAGS: ${{ contains(matrix.target, 'windows') && '-C target-feature=+crt-static' || '' }}
+      # ARM64 Linux is cross-linked with the GNU cross linker; Rust brings
+      # its own musl C runtime, so no musl toolchain is needed.
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: aarch64-linux-gnu-gcc
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install pinned toolchain + this target
+        shell: bash
+        run: |
+          rustup toolchain install
+          rustup target add "$TARGET"
+      - name: Install the ARM64 cross linker
+        if: matrix.target == 'aarch64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+      - name: Fetch the web app
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked -p chromatarium-server --target "$TARGET"
+      - name: Smoke test
+        if: matrix.runs
+        shell: bash
+        run: |
+          bin="target/$TARGET/release/chromatarium-server"
+          "$bin" --version
+          "$bin" --help > /dev/null
+      - name: Package
+        id: package
+        shell: bash
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          name="chromatarium-server-${VERSION}-${TARGET}"
+          stage="build/$name"
+          mkdir -p "$stage"
+          exe=chromatarium-server
+          [ "$RUNNER_OS" = "Windows" ] && exe=chromatarium-server.exe
+          cp "target/$TARGET/release/$exe" "$stage/"
+          # Settings travel with the program (it reads the file next to itself).
+          cp config/chromatarium.config.json config/chromatarium.schema.json "$stage/"
+          cp LICENSE README.md "$stage/"
+          cd build
+          if [ "$ARCHIVE" = "zip" ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+            echo "file=build/$name.zip" >> "$GITHUB_OUTPUT"
+          else
+            tar -czf "$name.tar.gz" "$name"
+            echo "file=build/$name.tar.gz" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.target }}
+          path: ${{ steps.package.outputs.file }}
+          if-no-files-found: error
+          retention-days: 7
+      # The Docker image needs the bare Linux programs.
+      - if: contains(matrix.target, 'linux')
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-${{ startsWith(matrix.target, 'x86_64') && 'amd64' || 'arm64' }}
+          path: target/${{ matrix.target }}/release/chromatarium-server
+          if-no-files-found: error
+          retention-days: 7
+
+  # ----------------------------------------------------------------------------
+  # The GitHub release: every archive plus a SHA256SUMS file.
+  # ----------------------------------------------------------------------------
+  publish:
+    name: Publish the release
+    needs: [version, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write              # create the release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          path: build/release
+          merge-multiple: true
+      - name: Checksums
+        working-directory: build/release
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # A tag with a suffix (v1.0.0-rc.1) is a pre-release.
+          prerelease=""
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" build/release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Chromatarium $TAG" \
+            --generate-notes \
+            $prerelease
+
+  # ----------------------------------------------------------------------------
+  # The Docker image for amd64 and arm64, from the static Linux programs.
+  # The Dockerfile only copies files, so no emulation is needed.
+  # ----------------------------------------------------------------------------
+  image:
+    name: Docker image
+    needs: [version, binaries]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write              # push to ghcr.io
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-amd64
+          path: build/docker/linux-amd64
+      - uses: actions/download-artifact@v4
+        with:
+          name: docker-arm64
+          path: build/docker/linux-arm64
+      - name: Build and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          chmod +x build/docker/linux-*/chromatarium-server
+          # Image names must be lower case.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tags=(--tag "$image:$VERSION")
+          case "$VERSION" in *-*) ;; *) tags+=(--tag "$image:latest") ;; esac
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+          docker buildx create --use --name chromatarium
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --file deploy/docker/Dockerfile \
+            "${tags[@]}" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --push \
+            .
+          docker logout ghcr.io

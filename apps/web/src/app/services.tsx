@@ -7,13 +7,15 @@
 //                   through React context. Tests create their own set with
 //                   the stub engine.
 // Requirements:     React 19
-// Associated Files: ../main.tsx, App.tsx, ../state/*.ts
+// Associated Files: ../main.tsx, App.tsx, ../state/*.ts (local-server.ts for
+//                   the portable server's session)
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
 import type { Engine } from '@chromatarium/core-wasm';
 import { createContext, useContext, type ReactNode } from 'react';
 import { createColorService, type ColorService } from '../state/color';
+import type { LocalSession } from '../state/local-server';
 import { createSettingsService, type SettingsInit, type SettingsService } from '../state/settings';
 import { createUiService, type Notice, type UiService } from '../state/ui';
 
@@ -23,10 +25,12 @@ export interface Services {
   readonly color: ColorService;
   readonly settings: SettingsService;
   readonly ui: UiService;
+  /** The portable server's session, or null on any other host. */
+  readonly local: LocalSession | null;
 }
 
 /** Builds the services. Throws only if the engine itself is unusable. */
-export function createServices(engine: Engine, init: SettingsInit, options: { initialColor?: string } = {}): Services {
+export function createServices(engine: Engine, init: SettingsInit, options: { initialColor?: string; local?: LocalSession | null } = {}): Services {
   const settings = createSettingsService(engine, init);
   const effective = settings.store.get().effective;
   const color = createColorService(engine, {
@@ -37,7 +41,7 @@ export function createServices(engine: Engine, init: SettingsInit, options: { in
   if (init.fileStatus.kind === 'error') {
     notices.push({ id: 'config-file', tone: 'warning', text: init.fileStatus.message });
   }
-  return { engine, color, settings, ui: createUiService(notices) };
+  return { engine, color, settings, ui: createUiService(notices), local: options.local ?? null };
 }
 
 const ServicesContext = createContext<Services | null>(null);

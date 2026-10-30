@@ -4,7 +4,8 @@
 // Version:          0.0.1
 // Description:      Tests for the settings service: layering, engine
 //                   validation, persistence only when allowed, recovery from
-//                   bad saved data, export and the config-file loader.
+//                   bad saved data, export, adopting a saved file and the
+//                   config-file loader.
 // Requirements:     Vitest 5
 // Associated Files: settings.ts, storage.ts, config-file.ts
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -47,6 +48,18 @@ describe('createSettingsService', () => {
     expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')).toMatchObject({ ui: { layout: 'studio' } });
     service.set('privacy.rememberSettings', false);
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('adopts a freshly saved config file and clears what it now holds', () => {
+    const service = createSettingsService(engine, { file: {}, fileStatus: absent, saved: null });
+    service.set('ui.theme', 'dark');
+    const adopted = service.adoptFile({ layer: { ui: { theme: 'dark' } }, status: { kind: 'loaded' } });
+    expect(adopted.ok).toBe(true);
+    const state = service.store.get();
+    expect(state.effective.ui.theme).toBe('dark');
+    expect(state.layers.session).toEqual({});
+    expect(state.fileStatus).toEqual({ kind: 'loaded' });
+    expect(service.sourceOf('ui.theme')).toBe('file');
   });
 
   it('drops saved data that no longer validates', () => {

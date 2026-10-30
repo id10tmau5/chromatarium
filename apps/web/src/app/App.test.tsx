@@ -5,7 +5,8 @@
 // Description:      Component tests of the whole app on the stub engine:
 //                   navigation, layout switching (buttons, arrows, Alt+L),
 //                   typing a color, undo, shared links, the JSON settings
-//                   review flow, the tutorial and the shortcuts dialog.
+//                   review flow, saving to the portable server's settings
+//                   file, the tutorial and the shortcuts dialog.
 // Requirements:     Vitest 5, @testing-library/react, @testing-library/user-event
 // Associated Files: App.tsx, ../test/helpers.tsx
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -13,15 +14,16 @@
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { glassOpacity } from '../shells/Glass';
 import { makeServices, renderWithServices } from '../test/helpers';
+import type { LocalSession } from '../state/local-server';
 import { App } from './App';
 
 /** Renders the app with the tutorial off unless asked. */
-function renderApp(options: { tutorial?: boolean; hash?: string } = {}) {
+function renderApp(options: { tutorial?: boolean; hash?: string; local?: LocalSession } = {}) {
   window.location.hash = options.hash ?? '';
-  const services = makeServices({ file: { tutorial: { enabled: options.tutorial ?? false } } });
+  const services = makeServices({ file: { tutorial: { enabled: options.tutorial ?? false } }, local: options.local ?? null });
   const result = renderWithServices(<App services={services} />, services);
   return { ...result, user: userEvent.setup() };
 }
@@ -90,6 +92,38 @@ describe('App', () => {
     expect(services.settings.store.get().effective.ui.theme).not.toBe('dark');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
     expect(services.settings.store.get().effective.ui.theme).toBe('dark');
+  });
+
+  it('saves straight to the settings file under the portable server', async () => {
+    // A tiny fake server: PUT stores the text, GET returns it.
+    let file = '';
+    const fetchFn = vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        file = typeof init.body === 'string' ? init.body : '';
+        return Promise.resolve(new Response('{"saved":true}', { headers: { 'Content-Type': 'application/json' } }));
+      }
+      return Promise.resolve(new Response(url.endsWith('chromatarium.config.json') ? file : '', { headers: { 'Content-Type': 'application/json' } }));
+    });
+    vi.stubGlobal('fetch', fetchFn);
+    try {
+      const local = { token: 'cd'.repeat(32), configPath: '/home/me/chromatarium.config.json', writable: true, version: '0.0.1' };
+      const { user, services } = renderApp({ hash: '#/settings', local });
+      expect(screen.getByText(/Its settings file is \/home\/me\/chromatarium.config.json/)).toBeInTheDocument();
+      act(() => {
+        services.settings.set('ui.theme', 'dark');
+      });
+      await user.click(screen.getByRole('button', { name: 'Save to settings file' }));
+      expect(await screen.findByText('Saved to /home/me/chromatarium.config.json.')).toBeInTheDocument();
+      expect(JSON.parse(file)).toMatchObject({ ui: { theme: 'dark' } });
+      expect(services.settings.sourceOf('ui.theme')).toBe('file');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('offers no file save on other hosts', () => {
+    renderApp({ hash: '#/settings' });
+    expect(screen.queryByRole('button', { name: 'Save to settings file' })).not.toBeInTheDocument();
   });
 
   it('rejects invalid JSON with a reason', async () => {
