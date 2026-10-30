@@ -5,7 +5,9 @@
 // Description:      End-to-end tests for chromatarium-server: starts a real
 //                   server on a free port and talks raw HTTP to it, checking
 //                   headers, the Host check, the session token, saving the
-//                   settings file, and every way a save can be refused.
+//                   settings file, every way a save can be refused, saving
+//                   on a network address, compression, and that a slow
+//                   client can't stall the others.
 // Requirements:     Rust 1.85+ (edition 2024)
 // Associated Files: ../src/server.rs, ../src/security.rs, ../src/config_file.rs
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -46,6 +48,9 @@ impl Running {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut args = vec!["x", "--port", "0", "--no-open"];
+        if !extra.contains(&"--host") {
+            args.extend_from_slice(&["--host", "127.0.0.1"]);
+        }
         args.extend_from_slice(extra);
         let options = Options::parse_from(args);
         let config = ConfigFile::new(dir.join("chromatarium.config.json"), options.read_only);
@@ -303,4 +308,80 @@ fn read_only_refuses_saves() {
     assert!(body.contains("\"writable\":false"));
     assert_eq!(server.save(VALID).0, 409);
     assert!(!server.file().exists());
+}
+
+#[test]
+fn session_reports_whether_the_file_exists() {
+    let server = Running::start("exists", &[]);
+    let host = server.host();
+    let (_, _, body) = server.send("GET", "/api/session", &[("Host", &host)], "");
+    assert!(body.contains("\"configExists\":false"), "{body}");
+    assert!(body.contains("\"readOnlyReason\":null"), "{body}");
+    assert_eq!(server.save(VALID).0, 200);
+    let (_, _, body) = server.send("GET", "/api/session", &[("Host", &host)], "");
+    assert!(body.contains("\"configExists\":true"), "{body}");
+}
+
+#[test]
+fn network_address_turns_saving_off_unless_allowed() {
+    let server = Running::start("remote", &["--host", "0.0.0.0"]);
+    let (_, _, body) = server.send("GET", "/api/session", &[("Host", &server.host())], "");
+    assert!(
+        body.contains("\"writable\":false") && body.contains("\"readOnlyReason\":\"network\""),
+        "{body}"
+    );
+    assert_eq!(server.save(VALID).0, 409);
+    assert!(!server.file().exists());
+
+    let allowed = Running::start("remote-ok", &["--host", "0.0.0.0", "--allow-remote-saves"]);
+    let (_, _, body) = allowed.send("GET", "/api/session", &[("Host", &allowed.host())], "");
+    assert!(body.contains("\"writable\":true"), "{body}");
+    assert_eq!(allowed.save(VALID).0, 200);
+}
+
+#[test]
+fn compressed_files_when_accepted() {
+    let server = Running::start("gzip", &[]);
+    let host = server.host();
+    let (status, head, _) = server.send(
+        "GET",
+        "/",
+        &[("Host", &host), ("Accept-Encoding", "gzip")],
+        "",
+    );
+    assert_eq!(status, 200);
+    if chromatarium_server::assets::EMBEDDED {
+        // The real index.html is large enough to have a compressed copy.
+        assert!(
+            head.contains("content-encoding: gzip") && head.contains("vary: accept-encoding"),
+            "{head}"
+        );
+        assert_eq!(
+            server
+                .send("GET", "/index.html.gz", &[("Host", &host)], "")
+                .0,
+            404
+        );
+    }
+    let (_, head, body) = server.send("GET", "/", &[("Host", &host)], "");
+    assert!(!head.contains("content-encoding"), "no gzip unless asked");
+    assert!(body.contains("<html"));
+}
+
+#[test]
+fn a_slow_client_does_not_stall_others() {
+    let server = Running::start("slow", &[]);
+    let host = server.host();
+    // Promise a body and never send it: this request's thread waits.
+    let mut slow = TcpStream::connect(server.app.addr()).unwrap();
+    let token = server.app.token().to_owned();
+    let head = format!(
+        "PUT /api/config HTTP/1.1\r\nHost: {host}\r\nX-Chromatarium-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n"
+    );
+    slow.write_all(head.as_bytes()).unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    let started = std::time::Instant::now();
+    assert_eq!(server.send("GET", "/", &[("Host", &host)], "").0, 200);
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    drop(slow);
 }

@@ -9,7 +9,10 @@
 #                   silicon, and Windows x86_64; smoke-tests each one that
 #                   can run on its builder; publishes the archives with
 #                   SHA-256 checksums as a GitHub release; and pushes a
-#                   multi-platform Docker image to GitHub Container Registry.
+#                   multi-platform Docker image to GitHub Container Registry
+#                   (smoke-tested after the push). The GitHub release is
+#                   published last, only once the image is up, so the two
+#                   never disagree.
 # Requirements:     GitHub Actions; a tag matching v* whose version equals
 #                   the workspace version in Cargo.toml
 # Associated Files: ../actions/web-build-setup/action.yml, ci.yml,
@@ -175,7 +178,7 @@ jobs:
   # ----------------------------------------------------------------------------
   publish:
     name: Publish the release
-    needs: [version, binaries]
+    needs: [version, binaries, image]
     runs-on: ubuntu-latest
     permissions:
       contents: write              # create the release
@@ -253,4 +256,16 @@ jobs:
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --push \
             .
+      # Still logged in: a private repository's image needs it to pull.
+      - name: Smoke test the pushed image
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${REPO,,}:$VERSION"
+          docker run --rm --platform linux/amd64 "$image" --version
+          # Start it and fetch the page through a published port.
+          docker run -d --name smoke --platform linux/amd64 -p 127.0.0.1:4747:4747 "$image"
+          for _ in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:4747/ && break; sleep 0.5; done
+          curl -fsS http://localhost:4747/api/session | grep -q '"writable":true'
+          docker rm -f smoke
           docker logout ghcr.io

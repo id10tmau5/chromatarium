@@ -42,6 +42,9 @@ VOLUME ["/config"]
 EXPOSE 4747
 
 # Listen on every interface inside the container (publish the port with
-# -p 127.0.0.1:4747:4747 to keep it on this computer). Extra options, such
-# as --allow-host NAME or --read-only, can follow the image name.
-ENTRYPOINT ["/chromatarium-server", "--host", "0.0.0.0", "--port", "4747", "--no-open", "--config", "/config/chromatarium.config.json"]
+# -p 127.0.0.1:4747:4747 to keep it on this computer). A container's address
+# is never this computer's, so saving must be allowed explicitly
+# (--allow-remote-saves); publishing on 127.0.0.1 is what keeps it private.
+# Extra options, such as --allow-host NAME or --read-only, can follow the
+# image name.
+ENTRYPOINT ["/chromatarium-server", "--host", "0.0.0.0", "--port", "4747", "--no-open", "--allow-remote-saves", "--config", "/config/chromatarium.config.json"]

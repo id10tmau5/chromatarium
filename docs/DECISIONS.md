@@ -59,7 +59,7 @@ Each decision has an ID that code comments and docs can reference (for example "
 | D-038 | Portable server: tiny_http, app embedded, local-only saves | Accepted |
 | D-039 | Offline support with a hand-written service worker | Accepted |
 | D-040 | Docker image from scratch, with prebuilt static binaries | Accepted |
-| D-041 | Hosted deploys switch on by secrets; one header source | Accepted |
+| D-041 | Hosted deploys switch on by secrets; one header source; no host CLIs with open advisories | Accepted |
 | D-042 | Releases on version tags: five targets, checksums, GHCR | Accepted |
 
 ---
@@ -378,7 +378,7 @@ The engine is built with its own Cargo profile (`wasm-release`: `opt-level = "z"
 
 **Date:** 2026-10-30
 
-**Decision:** `apps/server` is a synchronous `tiny_http` server on four threads, with the built web app embedded by `include_dir` (source maps left out). It listens on `127.0.0.1:4747` by default (any free port if that's busy), opens the browser with the system's own opener, and serves the real settings file at `/chromatarium.config.json`. Settings saves go to `PUT /api/config` and need: a loopback `Host` (or an `--allow-host` name), the per-run token from `GET /api/session` (32 random bytes, compared in constant time), a same-origin `Origin`/`Sec-Fetch-Site` when present, and `Content-Type: application/json`. The body is size-limited, fully validated, then written to a temporary file and renamed into place, refusing symbolic links. That safe write (`chromatarium-config::file`) is shared with the CLI.
+**Decision:** `apps/server` is a synchronous `tiny_http` server that gives each request its own thread (32 at most, then 503), with the built web app embedded by `include_dir` (source maps left out, gzip copies of text files added, and `index.html` marked with `<meta name="chromatarium-server">` so only pages from this server ask for a session). It listens on `127.0.0.1:4747` by default (then 4748–4756, then any free port, so the browser origin rarely changes), opens the browser with the system's own opener, and serves the real settings file at `/chromatarium.config.json`. On a network address, saving is off unless `--allow-remote-saves`: there the Host check can't tell a browser from a script that fakes the header, so anything that reaches the port could save. The Docker image sets the flag and its docs publish the port on `127.0.0.1`. Settings saves go to `PUT /api/config` and need: a loopback `Host` (or an `--allow-host` name), the per-run token from `GET /api/session` (32 random bytes, compared in constant time), a same-origin `Origin` (`http://` or `https://` plus the Host, for TLS reverse proxies) and `Sec-Fetch-Site` when present, and `Content-Type: application/json`. The body is size-limited, fully validated, then written to a temporary file and renamed into place, refusing symbolic links. That safe write (`chromatarium-config::file`) is shared with the CLI.
 
 **Why:** A local app sees one user, so an async runtime (tokio, hyper, axum) would add hundreds of dependencies for nothing; tiny_http and include_dir are small, permissively licensed and audited by cargo-deny. The checks follow how browsers attack local servers: the Host check stops DNS rebinding, the token stops other sites (they can't read it without CORS), and the JSON type stops plain form posts. The system opener replaced the `webbrowser` crate, which pulled in Android and Apple bindings and a second copy of `syn`.
 
@@ -402,14 +402,14 @@ The engine is built with its own Cargo profile (`wasm-release`: `opt-level = "z"
 
 **Date:** 2026-10-30
 
-**Decision:** `deploy.yml` runs after CI passes for a push to `main` in this repository (never for a pull request) or by hand. Cloudflare Pages and Vercel deploy only when their secrets exist; GitHub Pages only when the repository is public. The server's `headers.rs` is the reference for security headers; a test fails if Cloudflare's `_headers`, Vercel's `vercel.json` or the page's `<meta>` policy disagree. The web build is set up by one composite action shared by CI, releases and deploys.
+**Decision:** `deploy.yml` runs after CI passes for a push to `main` in this repository (never for a pull request) or by hand, and publishes only the commit CI tested. Cloudflare Pages, Netlify and Vercel deploy only when their secrets exist; GitHub Pages only when the repository is public. The server's `headers.rs` is the reference for security headers; a test fails if the shared `_headers` (Cloudflare and Netlify), Vercel's `vercel.json` or the page's `<meta>` policy disagree. `_headers` never sets one header in two rules, since the two hosts combine overlaps differently. Cloudflare uses wrangler pinned by a lockfile in `deploy/tools/` (scanned and updated like the rest); Netlify and Vercel are deployed through their HTTP APIs by `scripts/deploy-host.mjs`, with no dependencies. The web build is set up by one composite action shared by CI, releases and deploys.
 
-**Why:** Nothing fails or needs editing until a host is wanted, and Pages on a private repository needs a paid plan. One header source and one build setup mean every runtime is equally strict and built the same way.
+**Why:** Nothing fails or needs editing until a host is wanted, and Pages on a private repository needs a paid plan. One header source and one build setup mean every runtime is equally strict and built the same way. The Netlify and Vercel CLIs pull in about 1,000 and 400 packages, with dozens of open advisories between them, into jobs that hold deploy tokens; two API calls do the same job.
 
 ### D-042: Releases on version tags
 
 **Date:** 2026-10-30
 
-**Decision:** Pushing `vX.Y.Z` (which must match `Cargo.toml`) builds the web app once, then `chromatarium-server` for Linux x86_64 and ARM64 (static, musl), macOS Intel and Apple silicon, and Windows x86_64 (static C runtime). Each archive holds the program, the default settings file and schema, the license and the README. The release lists SHA-256 checksums in `SHA256SUMS`, and the Docker image goes to `ghcr.io/id10tmau5/chromatarium` (version tag, plus `latest` for non-pre-releases). Only first-party actions and the Docker CLI are used for publishing.
+**Decision:** Pushing `vX.Y.Z` (which must match `Cargo.toml`) builds the web app once, then `chromatarium-server` for Linux x86_64 and ARM64 (static, musl), macOS Intel and Apple silicon, and Windows x86_64 (static C runtime). Each archive holds the program, the default settings file and schema, the license and the README. The Docker image goes to `ghcr.io/id10tmau5/chromatarium` (version tag, plus `latest` for non-pre-releases) and is smoke-tested after the push; only then is the GitHub release published, with SHA-256 checksums in `SHA256SUMS`. Only first-party actions and the Docker CLI are used for publishing.
 
 **Why:** Static binaries run on any distribution or Windows install without extra runtimes. Checksums let people verify downloads. Keeping third-party actions out of the publishing jobs, which hold write tokens, shrinks the supply-chain risk.

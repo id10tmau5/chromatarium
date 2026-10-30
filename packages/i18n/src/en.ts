@@ -203,6 +203,7 @@ export const en = {
   'settings.fileError': 'chromatarium.config.json was ignored: {reason}',
   'settings.fileLocal': 'Running from the Chromatarium app on this computer. Its settings file is {path}.',
   'settings.fileLocalReadOnly': 'Running from the Chromatarium app on this computer, which was started read-only. Its settings file is {path}.',
+  'settings.fileLocalNetwork': 'Running from the Chromatarium app over the network, so saving to its settings file ({path}) is off. Start it with --allow-remote-saves to turn saving on, or download the file instead.',
   'settings.saveFile': 'Save to settings file',
   'settings.savedFile': 'Saved to {path}.',
   'settings.saveFileFailed': 'Couldn’t save the settings file: {reason}',

@@ -16,6 +16,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
+import type { Engine } from '@chromatarium/core-wasm';
 import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { loadEngine } from 'virtual:engine-loader';
@@ -23,9 +24,9 @@ import { App } from './app/App';
 import { StartupError } from './app/ErrorBoundary';
 import { parseHash } from './app/routes';
 import { createServices } from './app/services';
-import { loadConfigFile } from './state/config-file';
+import { loadConfigFile, type ConfigFileResult } from './state/config-file';
 import { registerWhenLoaded } from './pwa/register';
-import { fetchLocalSession } from './state/local-server';
+import { fetchLocalSession, servedByLocalServer, type LocalSession } from './state/local-server';
 import { loadSavedOverrides } from './state/settings';
 import './theme/tokens.css';
 import './theme/base.css';
@@ -47,11 +48,20 @@ function rootElement(): HTMLElement {
   return element;
 }
 
+/**
+ * The config file, unless the portable server already said there isn't
+ * one (asking anyway would log a 404 in the console).
+ */
+async function loadFile(engine: Engine, local: LocalSession | null): Promise<ConfigFileResult> {
+  return local && !local.configExists ? { layer: {}, status: { kind: 'absent' } } : loadConfigFile(engine);
+}
+
 /** Loads everything the app needs, then renders it. */
 async function start(root: Root): Promise<void> {
-  // The portable server's session (null elsewhere) is fetched alongside.
-  const [engine, local] = await Promise.all([loadEngine(), fetchLocalSession()]);
-  const file = await loadConfigFile(engine);
+  // The portable server's session (only asked for when the page says it
+  // came from that server) is fetched alongside the engine.
+  const [engine, local] = await Promise.all([loadEngine(), servedByLocalServer() ? fetchLocalSession() : Promise.resolve(null)]);
+  const file = await loadFile(engine, local);
   // A shared link (#/picker?c=3A7F8C) becomes the start color.
   const linked = parseHash(window.location.hash).color;
   const services = createServices(

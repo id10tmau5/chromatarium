@@ -106,7 +106,7 @@ describe('App', () => {
     });
     vi.stubGlobal('fetch', fetchFn);
     try {
-      const local = { token: 'cd'.repeat(32), configPath: '/home/me/chromatarium.config.json', writable: true, version: '0.0.1' };
+      const local: LocalSession = { token: 'cd'.repeat(32), configPath: '/home/me/chromatarium.config.json', configExists: false, writable: true, readOnlyReason: null, version: '0.0.1' };
       const { user, services } = renderApp({ hash: '#/settings', local });
       expect(screen.getByText(/Its settings file is \/home\/me\/chromatarium.config.json/)).toBeInTheDocument();
       act(() => {
@@ -119,6 +119,34 @@ describe('App', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('keeps the saved settings when reading the file back fails', async () => {
+    // PUT succeeds, then the server goes away before the read-back.
+    const fetchFn = vi.fn((_url: string, init?: RequestInit) =>
+      init?.method === 'PUT' ? Promise.resolve(new Response('{"saved":true}', { headers: { 'Content-Type': 'application/json' } })) : Promise.reject(new TypeError('Failed to fetch')),
+    );
+    vi.stubGlobal('fetch', fetchFn);
+    try {
+      const local: LocalSession = { token: 'cd'.repeat(32), configPath: '/c.json', configExists: true, writable: true, readOnlyReason: null, version: '0.0.1' };
+      const { user, services } = renderApp({ hash: '#/settings', local });
+      act(() => {
+        services.settings.set('ui.theme', 'dark');
+      });
+      await user.click(screen.getByRole('button', { name: 'Save to settings file' }));
+      expect(await screen.findByText('Saved to /c.json.')).toBeInTheDocument();
+      expect(services.settings.store.get().effective.ui.theme).toBe('dark');
+      expect(services.settings.sourceOf('ui.theme')).toBe('file');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says why saving is off on a network address', () => {
+    const local: LocalSession = { token: 'cd'.repeat(32), configPath: '/c.json', configExists: true, writable: false, readOnlyReason: 'network', version: '0.0.1' };
+    renderApp({ hash: '#/settings', local });
+    expect(screen.getByText(/--allow-remote-saves/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save to settings file' })).not.toBeInTheDocument();
   });
 
   it('offers no file save on other hosts', () => {

@@ -18,6 +18,7 @@ GitHub Pages serves files but can't send custom HTTP headers. What that means he
 - **No cross-origin isolation (COOP/COEP):** nothing in v0.0.1 needs it. A future multithreaded engine would fall back to one thread there.
 - **No HSTS from the app:** Pages enforces HTTPS itself when "Enforce HTTPS" is on (the default for `github.io`).
 - **Offline and install work:** the service worker and manifest need no headers.
+- **No portable-server probe:** the app only asks for `/api/session` when the page carries the portable server's marker, so Pages never logs a 404 for it.
 
 ## Turning it on
 

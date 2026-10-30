@@ -77,8 +77,8 @@ pub fn host_allowed(host: Option<&str>, allowed: &[String]) -> bool {
 }
 
 /// True when a write request comes from this server's own page: any Origin
-/// must be exactly `http://` plus the Host header, and any `Sec-Fetch-Site`
-/// must be `same-origin`.
+/// must be exactly `http://` or `https://` (behind a TLS reverse proxy) plus
+/// the Host header, and any `Sec-Fetch-Site` must be `same-origin`.
 /// Browsers always send at least one of these on a cross-site write.
 pub fn same_origin_write(
     host: Option<&str>,
@@ -87,7 +87,10 @@ pub fn same_origin_write(
 ) -> bool {
     let origin_ok = match (origin, host) {
         (None, _) => true,
-        (Some(origin), Some(host)) => origin.eq_ignore_ascii_case(&format!("http://{host}")),
+        (Some(origin), Some(host)) => origin
+            .strip_prefix("http://")
+            .or_else(|| origin.strip_prefix("https://"))
+            .is_some_and(|rest| rest.eq_ignore_ascii_case(host)),
         (Some(_), None) => false,
     };
     let site_ok = fetch_site.is_none_or(|s| s.eq_ignore_ascii_case("same-origin"));
@@ -97,6 +100,28 @@ pub fn same_origin_write(
 #[cfg(test)]
 mod tests {
     use super::{host_allowed, host_name, new_token, same_origin_write, same_secret};
+    use proptest::prelude::*;
+
+    proptest! {
+        /// Any Host header text: never panics, and an accepted name is
+        /// lower-case with no characters that could change its meaning.
+        #[test]
+        fn host_name_is_safe_for_any_input(input in "\\PC{0,64}") {
+            if let Some(name) = host_name(&input) {
+                prop_assert!(!name.is_empty());
+                prop_assert_eq!(name.clone(), name.to_ascii_lowercase());
+                prop_assert!(!name.contains(['/', '@', ' ', '\\']));
+            }
+        }
+
+        /// Only the three loopback names pass without --allow-host.
+        #[test]
+        fn only_loopback_passes_by_default(input in "[a-z0-9.:\\[\\]-]{0,40}") {
+            let allowed = host_allowed(Some(&input), &[]);
+            let name = host_name(&input);
+            prop_assert_eq!(allowed, matches!(name.as_deref(), Some("localhost" | "127.0.0.1" | "[::1]")));
+        }
+    }
 
     #[test]
     fn tokens_are_random_hex() {
@@ -156,6 +181,11 @@ mod tests {
             Some("same-origin")
         ));
         assert!(!same_origin_write(host, Some("https://evil.example"), None));
+        assert!(
+            same_origin_write(Some("colors.lan"), Some("https://colors.lan"), None),
+            "TLS reverse proxy"
+        );
+        assert!(!same_origin_write(host, Some("ftp://localhost:4747"), None));
         assert!(!same_origin_write(
             host,
             Some("http://localhost:9999"),

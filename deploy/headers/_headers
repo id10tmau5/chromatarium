@@ -2,16 +2,20 @@
 # Name:             _headers
 # Author:           Rocky Cooper (id10tmau5)
 # Version:          0.0.1
-# Description:      Response headers for Cloudflare Pages (also read by
-#                   Netlify). The same security headers the portable server
-#                   sends (apps/server/src/headers.rs; a test keeps them in
-#                   step), plus HTTPS-only (HSTS; the local server is plain
-#                   HTTP on this computer, so it doesn't send it) and
-#                   caching: hashed files under /assets/ are kept for a
-#                   year, everything else is revalidated. The deploy
-#                   workflow copies this file into the build before upload.
-# Requirements:     Cloudflare Pages
+# Description:      Response headers for Cloudflare Pages and Netlify, which
+#                   both read this file from the site's root folder. The same
+#                   security headers the portable server sends
+#                   (apps/server/src/headers.rs; a test keeps them in step),
+#                   plus HTTPS-only (HSTS; the local server is plain HTTP on
+#                   this computer, so it doesn't send it). Hashed files under
+#                   /assets/ are cached for a year; everything else keeps the
+#                   hosts' default of revalidating. No rule sets the same
+#                   header twice, because the two hosts combine overlapping
+#                   rules differently. The deploy workflow copies this file
+#                   into the build before upload.
+# Requirements:     Cloudflare Pages or Netlify
 # Associated Files: ../../apps/server/src/headers.rs, ../vercel/vercel.json,
+#                   ../cloudflare/README.md, ../netlify/README.md,
 #                   ../../.github/workflows/deploy.yml
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ==============================================================================
@@ -26,8 +30,6 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000
-  Cache-Control: no-cache
 
 /assets/*
-  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable

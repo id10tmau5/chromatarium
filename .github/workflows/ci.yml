@@ -8,7 +8,8 @@
 #                   app: a real WebAssembly build, unit tests, a performance
 #                   budget and browser tests in Chromium, Firefox and WebKit.
 # Requirements:     GitHub Actions
-# Associated Files: security.yml, ../../scripts/check-headers.sh,
+# Associated Files: security.yml, ../actions/web-build-setup/action.yml (the
+#                   shared web build setup), ../../scripts/check-headers.sh,
 #                   ../../scripts/check-dco.sh, ../../deny.toml,
 #                   ../../rust-toolchain.toml, ../../scripts/check-bundle-size.mjs,
 #                   ../../apps/web/playwright.config.ts

@@ -5,7 +5,8 @@
 // Description:      The web app built into the binary: looks up files by URL
 //                   path, with their content type and caching rules. Hashed
 //                   files under /assets/ are cached for a year; everything
-//                   else is revalidated so updates show up at once.
+//                   else is revalidated so updates show up at once. Text
+//                   files have gzip copies (made by build.rs) beside them.
 // Requirements:     Rust 1.85+ (edition 2024)
 // Associated Files: ../build.rs, server.rs
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -30,6 +31,8 @@ pub struct Asset {
     pub content_type: &'static str,
     /// Its Cache-Control header.
     pub cache_control: &'static str,
+    /// A gzip-compressed copy, when one was built in.
+    pub gzip: Option<&'static [u8]>,
 }
 
 /// Content type for a file name, by extension.
@@ -71,10 +74,20 @@ pub fn cache_control(path: &str) -> &'static str {
 pub fn lookup(url_path: &str) -> Option<Asset> {
     let path = url_path.trim_start_matches('/');
     let path = if path.is_empty() { "index.html" } else { path };
+    // The .gz copies are an internal detail, not files of their own.
+    if std::path::Path::new(path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("gz"))
+    {
+        return None;
+    }
     WEB.get_file(path).map(|file| Asset {
         bytes: file.contents(),
         content_type: content_type(path),
         cache_control: cache_control(path),
+        gzip: WEB
+            .get_file(format!("{path}.gz"))
+            .map(include_dir::File::contents),
     })
 }
 
@@ -89,6 +102,10 @@ mod tests {
         assert_eq!(index.cache_control, "no-cache");
         assert!(lookup("/../Cargo.toml").is_none());
         assert!(lookup("/nope.txt").is_none());
+        assert!(
+            lookup("/index.html.gz").is_none(),
+            "gzip copies aren't served directly"
+        );
     }
 
     #[test]

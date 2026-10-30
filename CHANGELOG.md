@@ -26,12 +26,17 @@ Work toward **0.0.1**.
 
 ### Added (checkpoint 5: runtimes)
 
-- **Portable app** (`apps/server`, `chromatarium-server`): one file with the web app built in. Opens your browser on `http://127.0.0.1:4747/` (any free port if that's taken), serves your real `chromatarium.config.json` (from `--config`, `$CHROMATARIUM_CONFIG`, or beside the program), and sends full security headers. Options: `--host`, `--port`, `--config`, `--read-only`, `--no-open`, `--allow-host` (D-038).
+- **Portable app** (`apps/server`, `chromatarium-server`): one file with the web app built in. Opens your browser on `http://127.0.0.1:4747/` (any free port if that's taken), serves your real `chromatarium.config.json` (from `--config`, `$CHROMATARIUM_CONFIG`, or beside the program), and sends full security headers. Options: `--host`, `--port`, `--config`, `--read-only`, `--allow-remote-saves`, `--no-open`, `--allow-host`. Each request runs on its own thread; text files are served gzip-compressed (D-038).
 - **Save to settings file:** under the portable app or Docker, Settings has a button that writes the current settings straight to the config file, then uses that file as the config layer.
 - **Offline and install:** a service worker stores the app after one visit, so it starts with no network, including the 3D views; a web app manifest and icons make it installable (D-039).
 - **Docker image:** about 7 MB, from `scratch`, non-root, settings in a `/config` volume, for amd64 and arm64 (D-040).
-- **Hosting:** Cloudflare Pages `_headers` and Vercel `vercel.json` with the same security headers as the portable app plus HSTS; GitHub Pages notes; a deploy workflow that switches on per host when its secrets exist (GitHub Pages: public repositories only) (D-041).
-- **Releases:** a `v*` tag builds binaries for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows, publishes them with `SHA256SUMS`, and pushes the Docker image to GitHub Container Registry (D-042).
+- **Hosting:** a `_headers` file shared by Cloudflare Pages and Netlify, and Vercel's `vercel.json`, with the same security headers as the portable app plus HSTS; GitHub Pages notes; a deploy workflow that switches on per host when its secrets exist (GitHub Pages: public repositories only), with Netlify and Vercel deployed through their APIs by `scripts/deploy-host.mjs` and wrangler pinned by lockfile (D-041).
+- **Releases:** a `v*` tag builds binaries for Linux (x86_64, ARM64), macOS (Intel, Apple silicon) and Windows, pushes and smoke-tests the Docker image on GitHub Container Registry, then publishes the binaries with `SHA256SUMS` (D-042).
+- CodeQL now also scans the Rust code.
+
+### Security (checkpoint 5)
+
+- The portable server only answers to loopback host names, needs a per-run token and a same-origin page for saves, keeps saving off on a network address unless `--allow-remote-saves`, and limits how many requests run at once.
 
 ### Changed (checkpoint 5)
 

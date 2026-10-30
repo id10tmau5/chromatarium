@@ -12,10 +12,10 @@
 // =============================================================================
 
 import { describe, expect, it, vi } from 'vitest';
-import { fetchLocalSession, saveConfigFile, TOKEN_HEADER, type LocalSession } from './local-server';
+import { fetchLocalSession, saveConfigFile, servedByLocalServer, TOKEN_HEADER, type LocalSession } from './local-server';
 
 const TOKEN = 'ab'.repeat(32);
-const SESSION: LocalSession = { token: TOKEN, configPath: '/x/chromatarium.config.json', writable: true, version: '0.0.1' };
+const SESSION: LocalSession = { token: TOKEN, configPath: '/x/chromatarium.config.json', configExists: true, writable: true, readOnlyReason: null, version: '0.0.1' };
 
 /** A fetch that always answers with `body` as `type`. */
 function answering(body: string, type: string, status = 200): typeof fetch {
@@ -28,6 +28,18 @@ describe('fetchLocalSession', () => {
     await expect(fetchLocalSession(answering(json, 'application/json; charset=utf-8'))).resolves.toEqual(SESSION);
   });
 
+  it('fills in fields an older server leaves out', async () => {
+    const json = JSON.stringify({ token: TOKEN, configPath: '/x', writable: false });
+    await expect(fetchLocalSession(answering(json, 'application/json'))).resolves.toEqual({
+      token: TOKEN,
+      configPath: '/x',
+      configExists: true,
+      writable: false,
+      readOnlyReason: 'read-only',
+      version: '',
+    });
+  });
+
   it('is null on every other host', async () => {
     await expect(fetchLocalSession(answering('<!doctype html>', 'text/html'))).resolves.toBeNull();
     await expect(fetchLocalSession(answering('{}', 'application/json', 404))).resolves.toBeNull();
@@ -36,6 +48,17 @@ describe('fetchLocalSession', () => {
     await expect(fetchLocalSession(answering('not json', 'application/json'))).resolves.toBeNull();
     const offline = vi.fn(() => Promise.reject(new TypeError('offline'))) as unknown as typeof fetch;
     await expect(fetchLocalSession(offline)).resolves.toBeNull();
+  });
+});
+
+describe('servedByLocalServer', () => {
+  it('looks for the marker the server adds to index.html', () => {
+    const doc = document.implementation.createHTMLDocument('x');
+    expect(servedByLocalServer(doc)).toBe(false);
+    const meta = doc.createElement('meta');
+    meta.name = 'chromatarium-server';
+    doc.head.append(meta);
+    expect(servedByLocalServer(doc)).toBe(true);
   });
 });
 

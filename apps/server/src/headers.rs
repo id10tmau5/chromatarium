@@ -6,11 +6,11 @@
 //                   Security Policy as the built pages plus what a <meta>
 //                   tag can't set (frame-ancestors), cross-origin isolation
 //                   (COOP/COEP), and the usual hardening headers. Shared
-//                   values with deploy/cloudflare/_headers and
+//                   values with deploy/headers/_headers (Cloudflare, Netlify) and
 //                   deploy/vercel/vercel.json (a test keeps them in step).
 // Requirements:     Rust 1.85+ (edition 2024)
 // Associated Files: server.rs, ../../web/vite.config.ts,
-//                   ../../../deploy/cloudflare/_headers, ../../../deploy/vercel/vercel.json
+//                   ../../../deploy/headers/_headers, ../../../deploy/vercel/vercel.json
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
 
@@ -50,12 +50,12 @@ mod tests {
 
     #[test]
     fn hosted_configs_send_the_same_headers() {
-        let cloudflare = repo_file("deploy/cloudflare/_headers");
+        let cloudflare = repo_file("deploy/headers/_headers");
         let vercel = repo_file("deploy/vercel/vercel.json");
         for (name, value) in SECURITY_HEADERS {
             assert!(
                 cloudflare.contains(&format!("{name}: {value}")),
-                "Cloudflare is missing or differs on {name}"
+                "_headers (Cloudflare, Netlify) is missing or differs on {name}"
             );
             assert!(
                 vercel.contains(&format!("\"key\": \"{name}\""))

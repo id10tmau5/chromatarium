@@ -8,16 +8,19 @@
 #                     - Cloudflare Pages: secrets CLOUDFLARE_API_TOKEN and
 #                       CLOUDFLARE_ACCOUNT_ID (project name: repository
 #                       variable CLOUDFLARE_PAGES_PROJECT, default
-#                       "chromatarium")
+#                       "chromatarium"); uses wrangler pinned by lockfile
+#                     - Netlify: secrets NETLIFY_AUTH_TOKEN and
+#                       NETLIFY_SITE_ID; HTTP API, no CLI
 #                     - Vercel: secrets VERCEL_TOKEN, VERCEL_ORG_ID and
-#                       VERCEL_PROJECT_ID
+#                       VERCEL_PROJECT_ID; HTTP API, no CLI
 #                     - GitHub Pages: only when the repository is public
 #                       (Pages on a private repository needs a paid plan),
 #                       and Pages is set to "GitHub Actions" in Settings
 #                   With none set up, the workflow finishes without building.
 # Requirements:     GitHub Actions
 # Associated Files: ci.yml, ../actions/web-build-setup/action.yml,
-#                   ../../deploy/cloudflare/_headers, ../../deploy/vercel/vercel.json,
+#                   ../../deploy/headers/_headers, ../../deploy/vercel/vercel.json,
+#                   ../../deploy/tools/package.json, ../../scripts/deploy-host.mjs,
 #                   ../../deploy/README.md
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # ==============================================================================
@@ -54,6 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       cloudflare: ${{ steps.pick.outputs.cloudflare }}
+      netlify: ${{ steps.pick.outputs.netlify }}
       vercel: ${{ steps.pick.outputs.vercel }}
       pages: ${{ steps.pick.outputs.pages }}
       any: ${{ steps.pick.outputs.any }}
@@ -63,6 +67,7 @@ jobs:
           # Secrets can't be tested in `if:`, so their presence is turned
           # into plain true/false outputs here (the values never leave).
           HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_NETLIFY: ${{ secrets.NETLIFY_AUTH_TOKEN != '' && secrets.NETLIFY_SITE_ID != '' }}
           HAS_VERCEL: ${{ secrets.VERCEL_TOKEN != '' && secrets.VERCEL_ORG_ID != '' && secrets.VERCEL_PROJECT_ID != '' }}
           PUBLIC: ${{ github.event.repository.visibility == 'public' }}
           # The commit CI tested, and the commit main points at now.
@@ -70,7 +75,7 @@ jobs:
           CURRENT: ${{ github.sha }}
         run: |
           any=false
-          if [ "$HAS_CLOUDFLARE" = true ] || [ "$HAS_VERCEL" = true ] || [ "$PUBLIC" = true ]; then any=true; fi
+          if [ "$HAS_CLOUDFLARE" = true ] || [ "$HAS_NETLIFY" = true ] || [ "$HAS_VERCEL" = true ] || [ "$PUBLIC" = true ]; then any=true; fi
           # Deploy only what CI tested. If main has moved on, that newer
           # commit's own CI run will deploy it.
           if [ "$TESTED" != "$CURRENT" ]; then
@@ -79,6 +84,7 @@ jobs:
           fi
           {
             echo "cloudflare=$HAS_CLOUDFLARE"
+            echo "netlify=$HAS_NETLIFY"
             echo "vercel=$HAS_VERCEL"
             echo "pages=$PUBLIC"
             echo "any=$any"
@@ -88,6 +94,7 @@ jobs:
             echo "| Host | Set up |"
             echo "|---|---|"
             echo "| Cloudflare Pages | $HAS_CLOUDFLARE |"
+            echo "| Netlify | $HAS_NETLIFY |"
             echo "| Vercel | $HAS_VERCEL |"
             echo "| GitHub Pages (public repositories only) | $PUBLIC |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -114,18 +121,12 @@ jobs:
         run: pnpm check:bundle
       - name: Leave out source maps
         run: find apps/web/dist -name '*.map' -delete
+      # Cloudflare, Netlify and Vercel read their header files from the site
+      # folder; GitHub Pages ignores both.
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: apps/web/dist
-          retention-days: 7
-      # Cloudflare and Vercel read their header files from the folder itself.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: host-configs
-          path: |
-            deploy/cloudflare/_headers
-            deploy/vercel/vercel.json
           retention-days: 7
 
   # ----------------------------------------------------------------------------
@@ -135,23 +136,53 @@ jobs:
     if: needs.detect.outputs.cloudflare == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: site
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v5
         with:
-          name: host-configs
-          path: configs
-      # The runner's own Node.js runs the pinned host CLI.
+          node-version-file: .nvmrc
+      # wrangler and everything it uses, exactly as locked (and scanned by
+      # OSV-Scanner); install scripts aren't needed to upload files.
+      - name: Install wrangler (lockfile)
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix deploy/tools
       - name: Upload
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'chromatarium' }}
         run: |
-          cp configs/cloudflare/_headers site/_headers
-          npx --yes wrangler@4.156.0 pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+          cp deploy/headers/_headers site/_headers
+          deploy/tools/node_modules/.bin/wrangler pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+
+  # ----------------------------------------------------------------------------
+  netlify:
+    name: Netlify
+    needs: [detect, build]
+    if: needs.detect.outputs.netlify == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Upload
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          cp deploy/headers/_headers site/_headers
+          node scripts/deploy-host.mjs netlify site
 
   # ----------------------------------------------------------------------------
   vercel:
@@ -160,24 +191,24 @@ jobs:
     if: needs.detect.outputs.vercel == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: site
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v5
         with:
-          name: host-configs
-          path: configs
+          node-version-file: .nvmrc
       - name: Upload
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          cp configs/vercel/vercel.json site/vercel.json
-          # GitHub masks the token in logs; VERCEL_ORG_ID and VERCEL_PROJECT_ID
-          # (from the environment) pick the project.
-          npx --yes vercel@65.8.0 deploy site --prod --yes --token "$VERCEL_TOKEN"
+          cp deploy/vercel/vercel.json site/vercel.json
+          node scripts/deploy-host.mjs vercel site
 
   # ----------------------------------------------------------------------------
   # GitHub Pages can't send custom headers, so the <meta> Content Security

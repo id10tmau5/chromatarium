@@ -20,7 +20,7 @@ import schema from '../../../../../config/chromatarium.schema.json';
 import { useServices } from '../../app/services';
 import { useStore } from '../../app/store';
 import { downloadText } from '../../components/download';
-import { loadConfigFile } from '../../state/config-file';
+import { loadConfigFile, type ConfigFileResult } from '../../state/config-file';
 import { deepMerge, isJsonObject, type JsonObject } from '../../state/layers';
 import { saveConfigFile } from '../../state/local-server';
 import { FormView } from './FormView';
@@ -44,7 +44,14 @@ function FileStatusLine() {
   return (
     <div className="settings__status">
       <p>{fileText}</p>
-      {local && <p>{t(local.writable ? 'settings.fileLocal' : 'settings.fileLocalReadOnly', { path: local.configPath })}</p>}
+      {local && (
+        <p>
+          {t(
+            local.writable ? 'settings.fileLocal' : local.readOnlyReason === 'network' ? 'settings.fileLocalNetwork' : 'settings.fileLocalReadOnly',
+            { path: local.configPath },
+          )}
+        </p>
+      )}
       <p>{remember ? t('settings.storageOn') : t('settings.storageOff')}</p>
     </div>
   );
@@ -113,6 +120,20 @@ export function SettingsEditor() {
     }
   };
 
+  /**
+   * The saved file, read back the normal way so what's in effect is exactly
+   * what the file holds. If reading it back fails (the server stopped, say),
+   * the text just saved is validated the same way instead, so the settings
+   * shown never fall back to defaults while the file holds them.
+   */
+  const readBack = async (text: string): Promise<ConfigFileResult> => {
+    const reread = await loadConfigFile(engine);
+    if (reread.status.kind === 'loaded') {
+      return reread;
+    }
+    return loadConfigFile(engine, () => Promise.resolve(new Response(text, { headers: { 'Content-Type': 'application/json' } })));
+  };
+
   /** Writes the same minimal file straight to the portable server's config file. */
   const onSaveFile = async () => {
     if (!local) {
@@ -126,9 +147,7 @@ export function SettingsEditor() {
     }
     setSaving(true);
     const saved = await saveConfigFile(local, text);
-    // On success, read the file back the normal way, so what's in effect is
-    // exactly what the file holds.
-    const adopted = saved.ok ? settings.adoptFile(await loadConfigFile(engine)) : saved;
+    const adopted = saved.ok ? settings.adoptFile(await readBack(text)) : saved;
     if (adopted.ok) {
       const message = t('settings.savedFile', { path: local.configPath });
       setSaveResult({ ok: true, text: message });

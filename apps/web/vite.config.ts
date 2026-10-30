@@ -89,13 +89,14 @@ const serviceWorkerPath = fileURLToPath(new URL('./pwa/service-worker.js', impor
 /**
  * Files stored for offline use. Source maps are for debugging only; old
  * .woff fonts duplicate .woff2; and only the Latin font subsets are needed
- * to start (others are stored on first use).
+ * to start (fixed weights such as `-latin-400-` and variable fonts such as
+ * `-latin-wght-`; other subsets are stored on first use).
  */
 function precached(file: string): boolean {
   if (file.endsWith('.map') || file.endsWith('.woff') || file === 'sw.js' || file === CONFIG_FILE_NAME) {
     return false;
   }
-  return !file.endsWith('.woff2') || /-latin-\d+-/.test(file);
+  return !file.endsWith('.woff2') || /-latin-(?:\d+|wght)-/.test(file);
 }
 
 /** Every file under `dir`, as forward-slash paths relative to it. */

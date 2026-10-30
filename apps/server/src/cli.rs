@@ -17,8 +17,10 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-/// The port tried first. Any free port is used if it's busy (unless --port).
+/// The port tried first.
 pub const DEFAULT_PORT: u16 = 4747;
+/// Ports tried in turn from 4747 (4747–4756) before any free port.
+pub const PORT_TRIES: u16 = 10;
 /// The config file's name.
 pub const CONFIG_FILE_NAME: &str = "chromatarium.config.json";
 /// The environment variable that names the config file (shared with the CLI).
@@ -33,7 +35,8 @@ pub struct Options {
     #[arg(long, default_value = "127.0.0.1")]
     pub host: String,
 
-    /// Port to listen on (default: 4747, or any free port if that's taken).
+    /// Port to listen on (default: 4747, or the next free one up to 4756,
+    /// then any free port).
     #[arg(long)]
     pub port: Option<u16>,
 
@@ -44,6 +47,13 @@ pub struct Options {
     /// Never write the settings file (Settings can still download a copy).
     #[arg(long)]
     pub read_only: bool,
+
+    /// Allow saving the settings file when listening on a network address.
+    /// Off by default, because anything that can reach the port could then
+    /// change your settings. The Docker image turns it on (the container's
+    /// own address is never this computer's).
+    #[arg(long)]
+    pub allow_remote_saves: bool,
 
     /// Don't open the browser.
     #[arg(long)]
@@ -113,6 +123,12 @@ mod tests {
     fn defaults_are_local_only() {
         let o = Options::parse_from(["x"]);
         assert_eq!(o.host, "127.0.0.1");
-        assert!(o.port.is_none() && !o.read_only && !o.no_open && o.allow_hosts.is_empty());
+        assert!(
+            o.port.is_none()
+                && !o.read_only
+                && !o.no_open
+                && !o.allow_remote_saves
+                && o.allow_hosts.is_empty()
+        );
     }
 }

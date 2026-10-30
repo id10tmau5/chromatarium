@@ -180,7 +180,8 @@ The same static build runs everywhere. Only the wrapper differs.
 | Runtime | How it serves the app | Extra powers |
 |---|---|---|
 | GitHub Pages | Static hosting | None (no custom headers; `<meta>` CSP only) |
-| Cloudflare | Static assets with `_headers` | Security headers, COOP/COEP, HSTS |
+| Cloudflare | Static assets with `_headers` (shared with Netlify) | Security headers, COOP/COEP, HSTS |
+| Netlify | Static assets with the same `_headers` | Security headers, COOP/COEP, HSTS |
 | Vercel | Static output with `vercel.json` | Security headers, COOP/COEP, HSTS |
 | Portable binary | Rust server with the app embedded, on `127.0.0.1` (D-038) | Security headers, COOP/COEP; writes the config file; LAN relay for smart bulbs (0.5) |
 | Docker | The portable server in a `scratch` image, non-root (D-040) | Same as the binary, with the config in a volume |
@@ -234,12 +235,12 @@ built-in defaults  <  config file  <  saved settings (opt-in)  <  this session
 
 ## Security model
 
-- **No network by default.** The app makes no third-party requests unless the user turns on an opt-in feature (such as Google Fonts), and the CSP only allows what is needed.
+- **No network by default.** The app makes no third-party requests, and the CSP only allows what is needed. **(planned)** Opt-in features that reach out (such as Google Fonts) will each widen the policy only when turned on.
 - **Content Security Policy** (D-031) on built pages: `default-src 'self'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `manifest-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. No inline scripts; assets are never inlined as `data:` URIs. Hosts that send headers repeat it with `frame-ancestors 'none'`; a test keeps the server, Cloudflare, Vercel and page policies identical.
 - **Untrusted input** (typed colors, shared links, settings files, saved data) is validated by the engine or a strict pattern before use. Settings keys refuse `__proto__`, `constructor` and `prototype`. ESLint bans `innerHTML`, `dangerouslySetInnerHTML`, `document.write` and `eval`.
 - **Hosted copies cannot reach your LAN.** Browsers block a hosted HTTPS page from calling plain-HTTP devices on a local network. Smart-bulb sync therefore runs through the portable binary or Docker, which relay to the device.
-- **Local server** (D-038): binds to `127.0.0.1` by default; answers only to loopback host names (DNS-rebinding protection); saves need the per-run token, a same-origin page and a JSON body, are size-limited and validated, and are written atomically without following symbolic links.
-- **Uploads** (images, audio, MIDI) are size- and type-checked, then decoded in a Web Worker so a malformed file cannot freeze the UI.
+- **Local server** (D-038): binds to `127.0.0.1` by default; answers only to loopback host names (DNS-rebinding protection); saves need the per-run token, a same-origin page and a JSON body, are off on a network address unless `--allow-remote-saves` (which the Docker image sets), are size-limited and validated, and are written atomically without following symbolic links. Each request runs on its own thread (32 at most), so a slow client can't stall the rest.
+- **(planned) Uploads** (images, audio, MIDI) are size- and type-checked, then decoded in a Web Worker so a malformed file cannot freeze the UI.
 - Details of the supply-chain and CI hardening are in [SECURITY.md](../SECURITY.md).
 
 ## Telemetry

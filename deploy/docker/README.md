@@ -27,7 +27,8 @@ Open http://localhost:4747/. Settings → **Save to settings file** writes `/con
 
 - `-p 127.0.0.1:4747:4747` keeps the app on this computer. Drop the `127.0.0.1:` only on a network you trust.
 - The server only answers to `localhost`, `127.0.0.1` and `[::1]` (this blocks DNS-rebinding attacks). To reach it by another name, add that name after the image: `… chromatarium:latest --allow-host colors.lan`.
-- Add `--read-only` after the image to turn saving off.
+- The image passes `--allow-remote-saves`, because a container's address is never this computer's (without it, saving is off whenever the server listens on a network address). Publishing on `127.0.0.1` is what keeps saving private. Add `--read-only` after the image to turn saving off.
+- Behind a reverse proxy with HTTPS, pass the public name with `--allow-host`; saves from `https://` pages are accepted.
 - To use a host folder instead of a named volume, it must be writable by user 65532: `sudo chown 65532:65532 ./config`.
 
 ## Build it yourself

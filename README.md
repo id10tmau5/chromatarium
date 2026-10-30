@@ -84,7 +84,7 @@ Across every tool:
 | Portable app (`chromatarium-server`) | ✅ One file with the web app built in; opens your browser; Settings saves straight to `chromatarium.config.json`, protected by a per-run token and local-only checks |
 | Offline and install | ✅ Works without a network after one visit; installable as an app (PWA, Progressive Web App) |
 | Docker | ✅ ~7 MB non-root image, settings in a volume; amd64 and arm64 |
-| Hosting and releases | ✅ Cloudflare Pages and Vercel header configs, GitHub Pages notes, automatic deploys when set up; tagged releases with binaries for Linux, macOS and Windows plus checksums |
+| Hosting and releases | ✅ Cloudflare Pages, Netlify and Vercel header configs, GitHub Pages notes, automatic deploys when set up; tagged releases with binaries for Linux, macOS and Windows plus checksums |
 | CI | Formatting, lints, tests on Linux/Windows/macOS, property-based tests, weekly fuzzing and an exhaustive 16.7-million-color round-trip test, dependency audits, license policy, header and DCO sign-off checks, CodeQL and OSV scans; for the web app, a real WebAssembly build, unit tests, a performance budget, and browser plus accessibility tests in Chromium, Firefox and WebKit |
 
 Every code Chromatarium prints parses back to exactly the same color. This is checked for all 16.7 million 8-bit colors in every format.
@@ -132,20 +132,23 @@ chromatarium config validate              # reports every problem at once
 
 The same app ships five ways:
 
-| Capability | GitHub Pages | Cloudflare | Vercel | Portable binary | Docker |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Runs the full app | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Works offline after first load | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Strict security headers (CSP, HSTS) | Partial ¹ | ✓ | ✓ | ✓ | ✓ |
-| Multithreaded WASM (COOP/COEP headers) | ✗ | ✓ | ✓ | ✓ | ✓ |
-| Save settings straight to the config file | Download ² | Download ² | Download ² | ✓ | ✓ ³ |
-| Smart-bulb sync on your LAN (0.5) | ✗ | ✗ | ✗ | ✓ | ✓ |
+| Capability | GitHub Pages | Cloudflare | Netlify | Vercel | Portable binary | Docker |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Runs the full app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Works offline after first load | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ ⁴ |
+| Strict security headers (CSP and more) | Partial ¹ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| HTTPS only (HSTS) | ✓ (Pages) | ✓ | ✓ | ✓ | n/a ⁵ | n/a ⁵ |
+| Multithreaded WASM (COOP/COEP headers) | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Save settings straight to the config file | Download ² | Download ² | Download ² | Download ² | ✓ | ✓ ³ |
+| Smart-bulb sync on your LAN (0.5) | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 
 1. GitHub Pages cannot send custom HTTP headers, so the CSP (Content Security Policy) is delivered by a `<meta>` tag, which covers less.
 2. Browsers cannot write files on your disk, so the settings editor hands you the updated file to save.
-3. When the config folder is mounted as a volume.
+3. Settings live in the `/config` volume.
+4. When opened at `localhost`; browsers only allow offline support on HTTPS or this computer.
+5. Plain HTTP on this computer; put a TLS reverse proxy in front for HTTPS.
 
-**Portable app:** download the archive for your system from the [releases](https://github.com/id10tmau5/chromatarium/releases), unzip it, and run `chromatarium-server` (Windows: `chromatarium-server.exe`). Your browser opens the app; settings are kept in `chromatarium.config.json` beside the program. Options are in [apps/server/README.md](apps/server/README.md).
+**Portable app:** download the archive for your system from the [releases](https://github.com/id10tmau5/chromatarium/releases), unzip it, and run `chromatarium-server` (Windows: `chromatarium-server.exe`). Your browser opens the app; settings are kept in `chromatarium.config.json` beside the program. The binaries aren't code-signed yet, so macOS and Windows warn on first run; [apps/server/README.md](apps/server/README.md) shows how to get past that and lists the options.
 
 **Docker:** `docker run -d -p 127.0.0.1:4747:4747 -v chromatarium-config:/config ghcr.io/id10tmau5/chromatarium:latest`, then open http://localhost:4747/. More in [deploy/docker/README.md](deploy/docker/README.md).
 
