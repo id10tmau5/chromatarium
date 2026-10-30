@@ -23,7 +23,7 @@ import { Observatory } from '../shells/Observatory';
 import { Studio } from '../shells/Studio';
 import { useShortcuts } from '../shortcuts/shortcuts';
 import { resolveReduceMotion } from '../theme/apply';
-import { useTheme } from '../theme/useTheme';
+import { useEffectiveLayout, useTheme } from '../theme/useTheme';
 import { viewFor } from '../tools/views';
 import { Tour } from '../tutorial/Tour';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -74,7 +74,7 @@ function AppInner() {
   const { engine, color, settings, ui } = useServices();
   const [route, navigate] = useRoute();
   const scheme = useTheme();
-  const layout = useStore(settings.store, (s) => s.effective.ui.layout);
+  const layout = useEffectiveLayout();
   const theme = useStore(settings.store, (s) => s.effective.ui.theme);
   const motion = useStore(settings.store, (s) => s.effective.motion);
   const css = useStore(color.store, (s) => s.current.info.css);
@@ -86,6 +86,13 @@ function AppInner() {
   useEffect(() => {
     document.documentElement.dataset['engine'] = engine.kind;
   }, [engine]);
+
+  // Demo mode's layout lasts only while its screen is open.
+  useEffect(() => {
+    if (route.name !== 'demo') {
+      ui.resetLayoutOverride();
+    }
+  }, [route.name, ui]);
 
   useShortcuts({
     help: () => ui.setShortcutsOpen(true),
@@ -110,10 +117,13 @@ function AppInner() {
       return;
     }
     document.getElementById('main')?.focus({ preventScroll: false });
-    document.title = `${viewFor(route.name).title} · ${t('app.name')}`;
-  }, [route.name]);
+  }, [route.name, route.mode]);
 
-  const view = viewFor(route.name);
+  const view = viewFor(route);
+  // The tab title names the screen (Dive and Light Lab are one route, two modes).
+  useEffect(() => {
+    document.title = `${view.title} · ${t('app.name')}`;
+  }, [view.title]);
   const wipeEnabled = !motion.skipAnimations && !resolveReduceMotion(motion.reduceMotion, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return (
     <>

@@ -42,6 +42,37 @@ export function place(target: DOMRect | null, viewport: { width: number; height:
   return { ring: { top: target.top - 4, left: target.left - 4, width: target.width + 8, height: target.height + 8 }, card: { top, left } };
 }
 
+/** The `data-tour` values currently on the page, kept up to date as the page changes. */
+function readTargets(): ReadonlySet<string> {
+  return new Set([...document.querySelectorAll<HTMLElement>('[data-tour]')].map((el) => el.dataset['tour'] ?? ''));
+}
+
+/** Tracks which tutorial targets exist (rechecked once per frame at most). */
+function usePresentTargets(): ReadonlySet<string> {
+  const [targets, setTargets] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let frame = 0;
+    /** Updates only when the set actually changed, to avoid re-renders. */
+    const check = () => {
+      frame = 0;
+      const next = readTargets();
+      setTargets((previous) => (previous.size === next.size && [...next].every((t) => previous.has(t)) ? previous : next));
+    };
+    const observer = new MutationObserver(() => {
+      if (!frame) {
+        frame = requestAnimationFrame(check);
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    check();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return targets;
+}
+
 /** The tutorial, for the current screen. */
 export function Tour({ route }: { route: RouteName }) {
   const { settings, ui } = useServices();
@@ -50,9 +81,13 @@ export function Tour({ route }: { route: RouteName }) {
   const replay = useStore(ui.store, (s) => s.tourReplay);
   const dismissed = useStore(ui.store, (s) => s.tourDismissed);
   const seen = useMemo(() => new Set(seenList), [seenList]);
+  const present = usePresentTargets();
   const steps = useMemo(
-    () => pendingSteps(STEPS, { track: tutorial.track, lastSeen: tutorial.lastSeenVersion, route, seen, replay }),
-    [tutorial.track, tutorial.lastSeenVersion, route, seen, replay],
+    () =>
+      // Only steps whose element is on screen: screens load lazily, and one
+      // route can show different modes (Dive's Fly and Light Lab).
+      pendingSteps(STEPS, { track: tutorial.track, lastSeen: tutorial.lastSeenVersion, route, seen, replay }).filter((s) => present.has(s.target)),
+    [tutorial.track, tutorial.lastSeenVersion, route, seen, replay, present],
   );
   const [index, setIndex] = useState(0);
   const [placement, setPlacement] = useState<Placement | null>(null);

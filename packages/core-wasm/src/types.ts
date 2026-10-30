@@ -125,6 +125,21 @@ export interface ChameleonTheme {
   readonly contrast: Readonly<Record<'fg' | 'muted' | 'accent' | 'accentFg', number>>;
 }
 
+/** One colored light for Light Lab (mirrors Rust `LightInput`). */
+export interface LightInput {
+  /** Any color text the engine accepts, for example `#FF0000` or `red`. */
+  readonly color: string;
+  /** Brightness from 0 (off) to 4; 1 is full. */
+  readonly intensity: number;
+}
+
+/** The additive mix of lights (mirrors Rust `LightMixInfo`). */
+export interface LightMixInfo {
+  readonly info: ColorInfo;
+  /** True when the lights add up to more than a screen can show. */
+  readonly clipped: boolean;
+}
+
 /** Export file formats. */
 export type ExportFormat = 'txt' | 'md' | 'json';
 

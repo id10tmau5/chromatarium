@@ -56,10 +56,10 @@ flowchart TB
 | `crates/chromatarium-core` | Rust | MIT OR Apache-2.0 | Pure color math; no I/O, no `unsafe`, no required dependencies | ✅ Checkpoint 2 |
 | `crates/chromatarium-config` | Rust | AGPL-3.0-or-later | Settings model, validation, migration, dotted-key editing, JSON Schema | ✅ Checkpoint 2 |
 | `crates/chromatarium-cli` | Rust | AGPL-3.0-or-later | `chromatarium` terminal command | ✅ Checkpoint 2 |
-| `crates/chromatarium-wasm` | Rust → WASM | AGPL-3.0-or-later | Core and settings validator compiled for the browser, behind a JSON-envelope API (D-028) | ✅ Checkpoint 3 |
+| `crates/chromatarium-wasm` | Rust → WASM | AGPL-3.0-or-later | Core and settings validator compiled for the browser, behind a JSON-envelope API (D-028); batched color-space sampling and light mixing for the 3D tools | ✅ Checkpoints 3–4 |
 | `packages/core-wasm` | TypeScript | AGPL-3.0-or-later | Typed wrapper around the generated module; test-only stub engine (D-029) | ✅ Checkpoint 3 |
 | `packages/i18n` | TypeScript | AGPL-3.0-or-later | UI strings and the lookup function | ✅ Checkpoint 3 |
-| `apps/web` | TypeScript (React) | AGPL-3.0-or-later | The Chromatarium web app | ✅ Checkpoint 3; 3D in checkpoint 4 |
+| `apps/web` | TypeScript (React, three.js) | AGPL-3.0-or-later | The Chromatarium web app | ✅ Checkpoints 3–4 |
 | `packages/ui` | TypeScript | AGPL-3.0-or-later | Shared components, split out of `apps/web` once a second app needs them | Deferred |
 | `apps/server` | Rust | AGPL-3.0-or-later | Portable binary that embeds and serves the web app | Checkpoint 5 |
 
@@ -141,9 +141,9 @@ One set of components, three arrangements. Switching layouts re-slots the same c
 - Glass automatically raises panel opacity when text contrast would drop below WCAG AA, honors "reduce transparency," and turns solid in low-power mode.
 - Studio collapses its side panels into a bottom drawer on narrow screens.
 
-### Autopilot engine (planned, checkpoint 4)
+### Autopilot engine (checkpoint 4)
 
-A single engine that flies the camera to a target color. It powers four features:
+A single engine (`apps/web/src/autopilot/flight.ts`) that flies the camera to a target color. A flight eases the camera's pivot to the target while the camera pulls back and swings around mid-way, so the trip reads as a journey; its length grows with the distance (0.9–3.2 s). Time is passed in, so flights are pure functions and fully unit-tested. It powers four features:
 
 | Feature | Where the target comes from |
 |---|---|
@@ -152,7 +152,7 @@ A single engine that flies the camera to a target color. It powers four features
 | Demo mode | A seeded script of colors and settings, so recordings are repeatable |
 | Tutorials | Scripted steps with annotations |
 
-A global "skip the animation" setting jumps straight to the result. It turns on automatically when the OS asks for reduced motion.
+A global "skip the animation" setting jumps straight to the result. It turns on automatically when the OS asks for reduced motion. Tutorials don't fly the camera yet; that arrives with the scripted tours.
 
 ### Output panel (checkpoint 3, pulled forward)
 
@@ -164,10 +164,14 @@ The Picker: a text input, a hue × chroma plane and OKLCH sliders with exact num
 
 ## Rendering
 
-- **WebGPU first, WebGL2 fallback.** The renderer feature-detects WebGPU at startup and falls back to WebGL2 without user action. Both paths share the same scene description.
-- **React stays out of the frame loop.** React renders the UI; the 3D scene updates through refs and the render loop, so a color change at 60 fps never triggers React re-renders.
+- **WebGPU first, WebGL2 fallback.** three.js's `WebGPURenderer` tries WebGPU and switches to its WebGL2 backend without user action; both share one scene description (D-034). Each 3D view says which it is using, and a browser with neither gets a plain message pointing to the Picker.
+- **Draw on demand.** A frame is drawn only after something changes (camera, scene, theme, size) or while the autopilot flies, so a still 3D view uses no CPU or battery.
+- **React stays out of the frame loop.** The `Stage` class (`apps/web/src/three/stage.ts`) owns the renderer, camera rig, autopilot and input; React hosts the canvas and hears about camera moves through a throttled subscription, so flying at 60 fps never re-renders React.
+- **One camera rig for every 3D view.** The camera orbits a pivot (the reticle). Dragging turns it, the wheel zooms, and with the view focused W A S D, E/Q and the arrow keys fly and turn (`rig.ts`, pure and tested).
+- **Color-space layout.** OKLab with lightness as height and a/b as the floor (`space.ts`). The sRGB solid is drawn as about 17,600 instanced dots (4,096 in low-power mode) from one batched engine call.
 - **Shaders** (WGSL for WebGPU, GLSL for WebGL2) handle materials and effects such as glow, plasma and liquid.
-- **Batch across the WASM boundary.** Calls between TypeScript and Rust are batched (for example, converting a whole point cloud in one call) because many tiny calls cost more than the math.
+- **Batch across the WASM boundary.** Calls between TypeScript and Rust are batched: `gamutCloud(steps)` returns the whole color space as one `Float32Array` of `[L, a, b, r, g, b]` per point, because many tiny calls cost more than the math.
+- **Loaded on demand.** The 3D tools and three.js are a separate chunk, fetched the first time a 3D screen opens (D-037).
 
 ## Runtimes
 
@@ -254,6 +258,7 @@ A **low-power mode** halves particle counts, disables blur and bloom, and caps t
 | CLI end-to-end | `cargo test` (runs the real binary) | Every command, exit code, export safety and the settings workflow |
 | Cross-language contract | Rust test + Vitest | Real engine replies captured to `envelopes.json`; the TypeScript wrapper is tested against them |
 | TypeScript units | Vitest (jsdom, stub engine) | Components, state, settings layers, routing, shortcuts, tutorial logic, schema form |
-| End-to-end | Playwright | The built app (real engine in CI) in Chromium, Firefox and WebKit |
+| End-to-end | Playwright | The built app (real engine in CI) in Chromium, Firefox and WebKit, including the 3D tools; a browser that can't draw 3D skips those flows and is checked on its fallback instead |
+| 3D logic | Vitest | Coordinates, camera rig, autopilot flights, demo runner and recorder choices are pure functions; 3D components are tested with a fake stage |
 | Accessibility | axe-core | Automated WCAG checks on every screen and layout |
-| Visual | Playwright snapshots | The 3D views and layouts don't silently change |
+| Visual | Playwright screenshots | A screenshot of every screen × layout × scheme in each CI run's artifacts, for review (not yet compared automatically) |

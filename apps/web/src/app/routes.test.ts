@@ -43,3 +43,16 @@ describe('toHash', () => {
     expect(toHash({ name: 'picker', color: 'javascript:alert(1)' })).toBe('#/picker');
   });
 });
+
+describe('Dive modes', () => {
+  it('reads and writes the Light Lab mode on the Dive route only', () => {
+    expect(parseHash('#/dive?m=light')).toEqual({ name: 'dive', mode: 'light' });
+    expect(parseHash('#/dive?m=fly')).toEqual({ name: 'dive' });
+    expect(parseHash('#/dive?m=bogus')).toEqual({ name: 'dive' });
+    expect(parseHash('#/picker?m=light')).toEqual({ name: 'picker' });
+    expect(toHash({ name: 'dive', mode: 'light' })).toBe('#/dive?m=light');
+    expect(toHash({ name: 'dive', mode: 'fly' })).toBe('#/dive');
+    expect(parseHash(toHash({ name: 'dive', mode: 'light', color: '#ABC' }))).toEqual({ name: 'dive', mode: 'light', color: '#ABC' });
+  });
+});
+

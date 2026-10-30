@@ -35,7 +35,7 @@ function ToolCard({ tool }: { tool: ToolEntry }) {
   );
   return tool.route ? (
     <li>
-      <a className="tool-card tool-card--ready" href={toHash({ name: tool.route })}>
+      <a className="tool-card tool-card--ready" href={toHash({ name: tool.route, ...(tool.mode ? { mode: tool.mode } : {}) })}>
         {body}
       </a>
     </li>

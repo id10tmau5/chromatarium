@@ -19,6 +19,11 @@ import { expect, test, type Page } from '@playwright/test';
 const ROUTES = [
   { name: 'lobby', hash: '#/' },
   { name: 'picker', hash: '#/picker' },
+  { name: 'dive', hash: '#/dive' },
+  { name: 'lightlab', hash: '#/dive?m=light' },
+  { name: 'shuffle', hash: '#/shuffle' },
+  { name: 'homing', hash: '#/homing' },
+  { name: 'demo', hash: '#/demo' },
   { name: 'settings', hash: '#/settings' },
 ] as const;
 const LAYOUTS = ['observatory', 'studio', 'glass'] as const;
@@ -129,6 +134,101 @@ test('shows the tutorial to a first-time visitor and lets them skip it', async (
   await expect(card).toBeHidden();
 });
 
+// ---- 3D tools ------------------------------------------------------------------
+
+/**
+ * Waits for a 3D view to start and returns which renderer it used. Skips the
+ * calling test (with the reason in the report) when this browser can't draw
+ * 3D at all; the fallback is still checked by the accessibility scans.
+ */
+async function waitForStage(page: Page): Promise<string> {
+  const view = page.locator('.stage-view').first();
+  await expect(view).toHaveAttribute('data-renderer', /^(webgpu|webgl2|failed)$/, { timeout: 20_000 });
+  const renderer = (await view.getAttribute('data-renderer')) ?? 'failed';
+  test.skip(renderer === 'failed', 'This browser has neither WebGPU nor WebGL2 here; the fallback message is shown instead.');
+  return renderer;
+}
+
+test('3D views start with WebGPU or fall back to WebGL2, and say which', async ({ page }) => {
+  const problems = watchErrors(page);
+  await open(page, '#/dive');
+  const renderer = await waitForStage(page);
+  await expect(page.getByText(renderer === 'webgpu' ? 'Drawing with WebGPU' : 'Drawing with WebGL2')).toBeVisible();
+  // The fallback warning from three.js is expected where WebGPU is missing.
+  // Checked before the screenshot: Playwright's screenshot adds a <style>
+  // tag, which WebKit reports as a CSP violation.
+  expect(problems.filter((p) => !/WebGPU|adapter/i.test(p))).toEqual([]);
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-3d-dive-${renderer}.png`, caret: 'initial' });
+});
+
+test('Dive: keys move the reticle and its color can be used', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '#/dive');
+  await waitForStage(page);
+  const hex = page.locator('.readout__hex').first();
+  await expect(hex).toHaveText(/^#[0-9A-F]{6}$/);
+  const before = await hex.textContent();
+  await page.getByRole('application', { name: '3D color space' }).focus();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Shift+E');
+  }
+  await expect(hex).not.toHaveText(before ?? '');
+  // The readout updates a few times a second; wait until it settles.
+  let settled = '';
+  await expect
+    .poll(async () => {
+      const now = (await hex.textContent()) ?? '';
+      const same = now === settled;
+      settled = now;
+      return same;
+    }, { intervals: [300] })
+    .toBe(true);
+  await page.getByRole('button', { name: 'Use this color' }).click();
+  await expect(page.getByRole('complementary').getByText(settled).first()).toBeVisible();
+});
+
+test('Light Lab: the primaries mix to white', async ({ page }) => {
+  await open(page, '#/dive?m=light');
+  await waitForStage(page);
+  await expect(page.locator('.readout__hex').first()).toHaveText('#FFFFFF');
+  const second = page.getByRole('group', { name: 'Light 2' }).getByRole('textbox', { name: 'Color', exact: true });
+  await second.fill('#000000');
+  await second.press('Enter');
+  await expect(page.locator('.readout__hex').first()).toHaveText('#FF00FF');
+});
+
+test('Homing flies to a typed color and makes it current', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '#/homing');
+  await waitForStage(page);
+  await page.getByLabel('Color to find').fill('teal');
+  await page.getByRole('button', { name: 'Fly there' }).click();
+  // The visible status line (the same words also go to the screen-reader announcer).
+  await expect(page.locator('main .space-tool__status')).toHaveText(/^Arrived at .*#008080$/);
+  await expect(page.getByRole('complementary').getByText('#008080').first()).toBeVisible();
+});
+
+test('Shuffle reveals a color on landing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '#/shuffle');
+  await waitForStage(page);
+  await page.getByRole('button', { name: 'Shuffle' }).click();
+  await expect(page.locator('main .space-tool__status')).toHaveText(/^Landed on .*#[0-9A-F]{6}$/);
+});
+
+test('Demo mode opens in its layout, tours, and gives the layout back on leaving', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '#/demo');
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-layout', 'glass');
+  await waitForStage(page);
+  await page.getByRole('button', { name: 'Start demo' }).click();
+  await expect(page.getByText(/^Color 1 of 5/)).toBeVisible();
+  await page.getByRole('button', { name: 'Stop demo' }).click();
+  await page.getByRole('link', { name: 'Lobby', exact: true }).click();
+  await expect(html).toHaveAttribute('data-layout', 'observatory');
+});
+
 // Accessibility and screenshots: every screen × layout × scheme.
 for (const route of ROUTES) {
   for (const layout of LAYOUTS) {
@@ -137,6 +237,10 @@ for (const route of ROUTES) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await open(page, route.hash, { layout, theme: scheme });
         await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+        // 3D screens: scan once the view has started (or shown its fallback).
+        if (await page.locator('.stage-view').count()) {
+          await expect(page.locator('.stage-view').first()).toHaveAttribute('data-renderer', /^(webgpu|webgl2|failed)$/, { timeout: 20_000 });
+        }
         const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
         await page.screenshot({ path: `test-results/screens/${info.project.name}-${route.name}-${layout}-${scheme}.png`, fullPage: true });
         expect(results.violations.map(describeViolation)).toEqual([]);

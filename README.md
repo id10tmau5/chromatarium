@@ -75,12 +75,12 @@ Across every tool:
 
 ## What works today
 
-| Area | Status in checkpoint 3 |
+| Area | Status in checkpoint 4 |
 |---|---|
 | `chromatarium` CLI | ✅ `convert`, `name`, `swatch`, `opposite`, `inverse`, `random`, `config`; text, Markdown and JSON output; safe file export |
 | Color engine (`chromatarium-core`) | ✅ Parsing of hex, `rgb()`, `hsl()`, `oklch()`, `oklab()`, `color(display-p3)`, ANSI and CSS names; every conversion; gamut mapping; ΔE OK and CIEDE2000; nearest ANSI and CSS name; descriptive names; opposite and inverse; seeded random colors |
 | Settings (`chromatarium-config`) | ✅ Typed settings, validation, migration, JSON Schema and defaults file |
-| Web app | ✅ Lobby; **Picker** (type any color, hue × chroma plane, OKLCH sliders, random, undo/redo, shareable links); output panel with copy and `.txt`/`.md`/`.json` export; **Settings** form and JSON editor with change review; Observatory, Studio and Glass layouts switchable at any time; system, light, dark and Chameleon themes; tutorial; keyboard shortcuts. 3D tools (Dive, Shuffle, Homing, Light Lab) arrive in checkpoint 4 |
+| Web app | ✅ Lobby; **Picker** (type any color, hue × chroma plane, OKLCH sliders, random, undo/redo, shareable links); **Dive** (fly through 3D color space) with **Light Lab** (mix colored lights); **Shuffle** and **Homing** (the autopilot flies to a random or typed color); **demo mode** with a video recorder; output panel with copy and `.txt`/`.md`/`.json` export; **Settings** form and JSON editor with change review; Observatory, Studio and Glass layouts switchable at any time; system, light, dark and Chameleon themes; tutorial; keyboard shortcuts. 3D uses WebGPU, or WebGL2 where WebGPU isn't available |
 | CI | Formatting, lints, tests on Linux/Windows/macOS, property-based tests, weekly fuzzing and an exhaustive 16.7-million-color round-trip test, dependency audits, license policy, header and DCO sign-off checks, CodeQL and OSV scans; for the web app, a real WebAssembly build, unit tests, a performance budget, and browser plus accessibility tests in Chromium, Firefox and WebKit |
 
 Every code Chromatarium prints parses back to exactly the same color. This is checked for all 16.7 million 8-bit colors in every format.

@@ -23,6 +23,8 @@ declare module '@chromatarium/core-wasm/pkg' {
   export function contrastBetween(a: string, b: string): string;
   export function chameleonTheme(input: string, dark: boolean): string;
   export function planeRgba(lightness: number, width: number, height: number, maxChroma: number): Uint8Array;
+  export function gamutCloud(steps: number): Float32Array;
+  export function mixLights(text: string, lowercase: boolean): string;
   export function validateSettings(text: string): string;
   export function defaultSettings(): string;
   export function settingsKeys(): string;

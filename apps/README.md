@@ -16,7 +16,7 @@ Deployable applications. Each app is its own pnpm or Cargo workspace member.
 
 | Folder | What it is | Arrives |
 |---|---|---|
-| `web/` | The Chromatarium web app (React + TypeScript; react-three-fiber arrives with Dive). See `web/README.md` | ✅ Checkpoint 3 |
+| `web/` | The Chromatarium web app (React + TypeScript, three.js for 3D). See `web/README.md` | ✅ Checkpoints 3–4 |
 | `server/` | Portable Rust binary that embeds and serves the web app on `127.0.0.1`, writes the config file, and relays to LAN devices | Checkpoint 5 |
 
 Apps may depend on anything in `packages/` and `crates/`. Nothing in `packages/` or `crates/` may depend on an app.

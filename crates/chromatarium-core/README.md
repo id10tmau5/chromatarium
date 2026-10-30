@@ -40,6 +40,8 @@ std::fs::write("color.md", report.to_markdown())?;
 - **Terminal:** nearest ANSI 256 and 16 colors; truecolor and 256-color escape sequences.
 - **Names:** nearest CSS name, "did you mean" suggestions, generated descriptive names.
 - **Mirror:** opposite (OKLCH hue + 180°) and inverse (255 − RGB).
+- **Contrast:** WCAG 2 relative luminance, contrast ratio and AA/AAA levels.
+- **Light:** additive mixing of colored lights in linear light, with a flag when the mix is brighter than a screen can show.
 - **Random:** seeded `SplitMix64` colors, identical on every platform.
 - **Reports:** every code for a color, with `.txt` and `.md` export; enable the `serde` feature for JSON.
 

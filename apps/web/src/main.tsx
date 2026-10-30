@@ -29,6 +29,8 @@ import './components/components.css';
 import './tools/lobby/lobby.css';
 import './tools/picker/picker.css';
 import './tools/settings/settings.css';
+import './tools/space/space.css';
+import './three/stage.css';
 import './tutorial/tour.css';
 
 /** The element React renders into. */

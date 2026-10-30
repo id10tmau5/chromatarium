@@ -92,3 +92,11 @@ strip = true          # Drop symbols from release binaries to cut size
 # size rather than speed. The color math is far from being a bottleneck.
 [profile.release.package.chromatarium-wasm]
 opt-level = "s"
+
+# The browser build (packages/core-wasm/scripts/build.mjs) uses its own
+# profile: smallest code for every crate in it, and whole-program
+# optimization, then wasm-opt shrinks it further (D-037 size budget).
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "fat"

@@ -6,11 +6,14 @@
 // Description:      Builds the WebAssembly engine: compiles
 //                   crates/chromatarium-wasm for wasm32-unknown-unknown, then
 //                   runs wasm-bindgen to generate ../pkg (the .wasm file plus
-//                   its JavaScript glue and types). Checks every tool first
-//                   and explains how to fix anything missing.
+//                   its JavaScript glue and types), then shrinks the module
+//                   with wasm-opt when Binaryen is installed (required in
+//                   CI). Checks every tool first and explains how to fix
+//                   anything missing.
 // Requirements:     Node.js 22+, Rust (rust-toolchain.toml) with the
 //                   wasm32-unknown-unknown target, wasm-bindgen CLI matching
-//                   the crate's pinned version
+//                   the crate's pinned version; Binaryen's wasm-opt (optional
+//                   locally)
 // Associated Files: ../package.json, ../../../crates/chromatarium-wasm/Cargo.toml,
 //                   ../../../Cargo.lock, ../../../.github/workflows/ci.yml
 // SPDX-License-Identifier: AGPL-3.0-or-later
@@ -28,7 +31,25 @@ const repoRoot = resolve(here, '../../..');
 const outDir = resolve(here, '../pkg');
 const crateName = 'chromatarium-wasm';
 const target = 'wasm32-unknown-unknown';
-const wasmFile = join(repoRoot, 'target', target, 'release', 'chromatarium_wasm.wasm');
+const profile = 'wasm-release';
+const wasmFile = join(repoRoot, 'target', target, profile, 'chromatarium_wasm.wasm');
+const bindgenOut = join(outDir, 'chromatarium_wasm_bg.wasm');
+/**
+ * wasm-opt settings. The features are the ones Rust's wasm32 target emits
+ * by default and every supported browser runs; listing them stops wasm-opt
+ * from rejecting the module or using anything newer.
+ */
+const WASM_OPT_ARGS = [
+  '-Oz',
+  '--enable-bulk-memory',
+  '--enable-mutable-globals',
+  '--enable-nontrapping-float-to-int',
+  '--enable-sign-ext',
+  '--enable-reference-types',
+  '--enable-multivalue',
+  '--strip-debug',
+  '--strip-producers',
+];
 
 /** Prints an error with a fix, then exits with status 1. */
 function fail(message, fix) {
@@ -86,7 +107,7 @@ function checkTools(expectedBindgen) {
 /** Compiles the crate and generates the JavaScript bindings. */
 function build() {
   console.log(`build:wasm: compiling ${crateName} for ${target}...`);
-  run('cargo', ['build', '--release', '--locked', '--target', target, '-p', crateName], { stdio: 'inherit' });
+  run('cargo', ['build', '--profile', profile, '--locked', '--target', target, '-p', crateName], { stdio: 'inherit' });
   if (!existsSync(wasmFile)) {
     fail(`expected ${wasmFile} after the build, but it is missing`);
   }
@@ -96,11 +117,28 @@ function build() {
   run('wasm-bindgen', ['--target', 'web', '--out-dir', outDir, '--out-name', 'chromatarium_wasm', wasmFile], { stdio: 'inherit' });
 }
 
+/**
+ * Shrinks the module with Binaryen's wasm-opt when it's installed. CI sets
+ * CHROMATARIUM_REQUIRE_WASM_OPT=1 so a release build can't skip it.
+ */
+function optimize() {
+  const version = run('wasm-opt', ['--version']);
+  if (version === null) {
+    if (process.env.CHROMATARIUM_REQUIRE_WASM_OPT === '1') {
+      fail('wasm-opt is not installed', 'install Binaryen (https://github.com/WebAssembly/binaryen/releases) and put its bin folder on PATH');
+    }
+    console.warn('build:wasm: wasm-opt not found; skipping the size optimization (the module will be larger).');
+    return;
+  }
+  console.log(`build:wasm: optimizing with ${version.trim()}...`);
+  run('wasm-opt', [...WASM_OPT_ARGS, bindgenOut, '-o', bindgenOut], { stdio: 'inherit' });
+}
+
 /** Prints the generated module's raw and gzipped size. */
 function report() {
   // Read once and measure the bytes, rather than checking the file and then
   // reading it (which could see two different files).
-  const bytes = readFileSync(join(outDir, 'chromatarium_wasm_bg.wasm'));
+  const bytes = readFileSync(bindgenOut);
   const raw = bytes.length;
   const gzip = gzipSync(bytes, { level: 9 }).length;
   console.log(`build:wasm: done. ${(raw / 1024).toFixed(1)} KiB raw, ${(gzip / 1024).toFixed(1)} KiB gzipped -> ${outDir}`);
@@ -111,6 +149,7 @@ function main() {
   const expected = lockedBindgenVersion();
   checkTools(expected);
   build();
+  optimize();
   report();
 }
 

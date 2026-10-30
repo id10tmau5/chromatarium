@@ -16,7 +16,7 @@ import { err, ok, type ColorInfo, type Engine, type Oklch, type Result } from '@
 import { createStore, type Store } from '../app/store';
 
 /** What produced a color (used to merge rapid slider moves into one undo step). */
-export type ColorSource = 'start' | 'text' | 'slider' | 'plane' | 'random' | 'link' | 'mirror';
+export type ColorSource = 'start' | 'text' | 'slider' | 'plane' | 'random' | 'link' | 'mirror' | 'dive' | 'shuffle' | 'homing' | 'lightLab' | 'demo';
 
 /** One point in history. */
 export interface ColorEntry {

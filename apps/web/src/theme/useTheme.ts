@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import type { Layout } from '@chromatarium/core-wasm';
 import { useServices } from '../app/services';
 import { useStore } from '../app/store';
 import { applyAppearance, resolveLowPower, resolveReduceMotion, resolveScheme, type Scheme } from './apply';
@@ -68,10 +69,22 @@ function useBatteryLow(): boolean {
 }
 let batteryState = false;
 
+/**
+ * The layout on screen: a temporary override (demo mode) or the setting.
+ * Reusable by anything that needs to know which shell is showing.
+ */
+export function useEffectiveLayout(): Layout {
+  const { settings, ui } = useServices();
+  const chosen = useStore(settings.store, (s) => s.effective.ui.layout);
+  const override = useStore(ui.store, (s) => s.layoutOverride);
+  return override ?? chosen;
+}
+
 /** Applies appearance settings to <html>; returns the resolved light/dark scheme. */
 export function useTheme(): Scheme {
   const { engine, settings, color } = useServices();
   const ui = useStore(settings.store, (s) => s.effective.ui);
+  const layout = useEffectiveLayout();
   const motion = useStore(settings.store, (s) => s.effective.motion);
   const hex = useStore(color.store, (s) => s.current.info.report.hex);
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
@@ -90,14 +103,14 @@ export function useTheme(): Scheme {
 
   useEffect(() => {
     applyAppearance(document.documentElement, {
-      layout: ui.layout,
+      layout,
       scheme,
       chameleon,
       reduceMotion: resolveReduceMotion(motion.reduceMotion, systemReduce),
       lowPower: resolveLowPower(motion.lowPower, batteryLow),
     });
-    loadLayoutFonts(ui.layout);
-  }, [ui.layout, scheme, chameleon, motion.reduceMotion, motion.lowPower, systemReduce, batteryLow]);
+    loadLayoutFonts(layout);
+  }, [layout, scheme, chameleon, motion.reduceMotion, motion.lowPower, systemReduce, batteryLow]);
 
   return scheme;
 }

@@ -12,7 +12,7 @@
 import { t } from '@chromatarium/i18n';
 import { useServices } from '../app/services';
 import { useStore } from '../app/store';
-import { SHORTCUTS } from '../shortcuts/shortcuts';
+import { SHORTCUTS, STAGE_SHORTCUTS } from '../shortcuts/shortcuts';
 import { Dialog } from './Dialog';
 
 /** Shows "Cmd" instead of "Ctrl" on Apple devices. */
@@ -51,6 +51,30 @@ export function ShortcutsDialog() {
         </tbody>
       </table>
       <p className="label">{t('shortcuts.note')}</p>
+      <table className="shortcuts">
+        <caption>{t('shortcuts.stageTitle')}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t('shortcuts.keys')}</th>
+            <th scope="col">{t('shortcuts.action')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {STAGE_SHORTCUTS.map((row) => (
+            <tr key={row.description}>
+              <td>
+                {row.keys.map((key, i) => (
+                  <span key={key}>
+                    {i > 0 && ' '}
+                    <kbd>{key}</kbd>
+                  </span>
+                ))}
+              </td>
+              <td>{t(row.description)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Dialog>
   );
 }

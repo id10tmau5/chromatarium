@@ -6,7 +6,7 @@
 //                   and re-exports the public API (Color, parsing, formats,
 //                   names, ANSI, distances, gamut, mirror, random, reports).
 // Requirements:     Rust 1.85+ (edition 2024)
-// Associated Files: Cargo.toml, README.md, every file in src/ (contrast.rs new in 0.0.1 checkpoint 3)
+// Associated Files: Cargo.toml, README.md, every file in src/ (contrast.rs new in checkpoint 3, mix.rs in checkpoint 4)
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // =============================================================================
 
@@ -49,6 +49,7 @@
 //! | [`ansi`] | Terminal palettes, nearest match, escape sequences |
 //! | [`distance`] | ΔE OK and CIEDE2000 |
 //! | [`contrast`] | WCAG 2 luminance and contrast ratio |
+//! | [`mix`] | Additive mixing of colored lights |
 //! | [`transform`] | Opposite and inverse colors |
 //! | [`random`] | Seeded random colors |
 //! | [`suggest`] | "Did you mean" typo suggestions |
@@ -60,6 +61,7 @@ pub mod distance;
 pub mod error;
 pub mod format;
 pub mod hsl;
+pub mod mix;
 pub mod names;
 pub mod oklab;
 pub mod parse;
@@ -81,6 +83,7 @@ pub use distance::{delta_e_2000, delta_e_ok};
 pub use error::{ColorError, ParseError};
 pub use format::HexCase;
 pub use hsl::{Hsl, Hsv};
+pub use mix::{LightMix, MAX_INTENSITY, MAX_LIGHTS, MixError, mix_lights};
 pub use names::{NameMatch, describe, lookup_css_name, nearest_css_name};
 pub use oklab::{Oklab, Oklch};
 pub use parse::{InputKind, MAX_INPUT_LENGTH, ParsedColor, parse_color, parse_color_detailed};

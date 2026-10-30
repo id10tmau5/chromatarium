@@ -28,8 +28,8 @@ use serde_json::{Value, json};
 
 use crate::{
     analyze_color, analyze_oklch, chameleon_theme, contrast_between, default_settings,
-    engine_version, export_color, max_settings_bytes, random_colors, settings_keys, settings_set,
-    settings_unset, validate_settings,
+    engine_version, export_color, max_settings_bytes, mix_lights, random_colors, settings_keys,
+    settings_set, settings_unset, validate_settings,
 };
 
 /// Every export's answer for a fixed set of inputs, keyed by case name.
@@ -50,6 +50,8 @@ pub fn capture() -> Value {
         "unset": settings_unset(r#"{"ui":{"layout":"glass"}}"#, "ui.layout"),
         "engineVersion": engine_version(),
         "maxSettingsBytes": max_settings_bytes(),
+        "mixLights": mix_lights(r#"[{"color":"red","intensity":1},{"color":"blue","intensity":0.5}]"#, false),
+        "mixLightsBad": mix_lights(r#"[{"color":"nope","intensity":1}]"#, false),
     })
 }
 

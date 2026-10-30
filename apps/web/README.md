@@ -29,7 +29,7 @@ Run from the repository root (or drop `--filter …` inside this folder).
 | `pnpm e2e` | Browser tests against `dist/` (set `E2E_BROWSERS=chromium` to run one browser) |
 | `pnpm check:bundle` | Checks the performance budget of the last build |
 
-`dist/` is a plain static site: copy it anywhere. Edit `dist/chromatarium.config.json` to change the defaults for everyone who uses that copy.
+`dist/` is a plain static site: copy it anywhere. Add `?renderer=webgl` to a 3D screen's address (for example `#/dive?renderer=webgl`) to force WebGL2 when troubleshooting. Edit `dist/chromatarium.config.json` to change the defaults for everyone who uses that copy.
 
 ## Layout
 
@@ -39,7 +39,9 @@ Run from the repository root (or drop `--filter …` inside this folder).
 | `src/engine/` | The two engine loaders; Vite picks one at build time |
 | `src/state/` | Color history, settings layers and storage, interface state |
 | `src/shells/` | Observatory, Studio and Glass, and the controls they share |
-| `src/tools/` | One folder per tool (`lobby`, `picker`, `settings`) and `views.tsx`, which maps routes to tools |
+| `src/tools/` | One folder per tool (`lobby`, `picker`, `dive` with Light Lab, `shuffle`, `homing`, `demo`, `settings`), `space/` for what the 3D tools share, and `views.tsx`, which maps routes to tools (3D tools load on demand) |
+| `src/three/` | The 3D stage (renderer, camera rig, input), the scenes (color space, Light Lab) and the React host component |
+| `src/autopilot/` | The flight planner shared by Shuffle, Homing and demo mode |
 | `src/components/` | Shared pieces: output panel, copy button, dialogs, live region, wipe |
 | `src/theme/` | Design tokens, base styles, fonts, appearance logic |
 | `src/tutorial/` | Steps, the logic that picks them, and the overlay |

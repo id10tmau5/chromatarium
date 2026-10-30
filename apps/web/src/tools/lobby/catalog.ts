@@ -11,7 +11,7 @@
 // =============================================================================
 
 import type { MessageKey } from '@chromatarium/i18n';
-import type { RouteName } from '../../app/routes';
+import type { DiveMode, RouteName } from '../../app/routes';
 
 /** Where a tool stands. */
 export type ToolStatus = 'ready' | 'next' | 'planned';
@@ -26,16 +26,18 @@ export interface ToolEntry {
   readonly version?: string;
   /** Where it opens (ready tools only). */
   readonly route?: RouteName;
+  /** Dive mode to open in (Light Lab is a Dive mode). */
+  readonly mode?: DiveMode;
 }
 
 /** Every tool, in the order the Lobby shows them. */
 export const CATALOG: readonly ToolEntry[] = [
   { id: 'picker', name: 'tool.picker.name', description: 'tool.picker.description', status: 'ready', route: 'picker' },
   { id: 'settings', name: 'tool.settings.name', description: 'tool.settings.description', status: 'ready', route: 'settings' },
-  { id: 'dive', name: 'tool.dive.name', description: 'tool.dive.description', status: 'next', version: '0.0.1' },
-  { id: 'shuffle', name: 'tool.shuffle.name', description: 'tool.shuffle.description', status: 'next', version: '0.0.1' },
-  { id: 'homing', name: 'tool.homing.name', description: 'tool.homing.description', status: 'next', version: '0.0.1' },
-  { id: 'lightLab', name: 'tool.lightLab.name', description: 'tool.lightLab.description', status: 'next', version: '0.0.1' },
+  { id: 'dive', name: 'tool.dive.name', description: 'tool.dive.description', status: 'ready', route: 'dive' },
+  { id: 'shuffle', name: 'tool.shuffle.name', description: 'tool.shuffle.description', status: 'ready', route: 'shuffle' },
+  { id: 'homing', name: 'tool.homing.name', description: 'tool.homing.description', status: 'ready', route: 'homing' },
+  { id: 'lightLab', name: 'tool.lightLab.name', description: 'tool.lightLab.description', status: 'ready', route: 'dive', mode: 'light' },
   { id: 'mirror', name: 'tool.mirror.name', description: 'tool.mirror.description', status: 'planned', version: '0.1' },
   { id: 'showroom', name: 'tool.showroom.name', description: 'tool.showroom.description', status: 'planned', version: '0.1' },
   { id: 'loom', name: 'tool.loom.name', description: 'tool.loom.description', status: 'planned', version: '0.2' },

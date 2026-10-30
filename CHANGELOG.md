@@ -24,6 +24,32 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 Work toward **0.0.1**.
 
+### Added (checkpoint 4: Dive, autopilot, Light Lab and demo mode)
+
+- **3D renderer:** three.js `WebGPURenderer`, using WebGPU where it works and WebGL2 automatically everywhere else (D-005, D-034). Each 3D view says which it is using; a browser with neither gets a plain message and a link to the Picker. Views draw only when something changes, so a still view costs no CPU or battery. `?renderer=webgl` forces WebGL2 for troubleshooting.
+- **Dive:** fly through the sRGB color space in OKLab (lightness up, hue around), drawn as about 17,600 dots from one batched engine call. Drag to turn, scroll to zoom, and with the view focused W A S D, E/Q and the arrow keys fly and turn (Shift for bigger steps). The panel names the color at the reticle and can make it current; "Fly to the current color" goes back.
+- **Light Lab** (a Dive mode, `#/dive?m=light`): up to three colored lights on a white sphere, each set by typing any color or with the browser's picker, plus an intensity slider. The mix comes from the engine, which adds light in linear light and says when the result is brighter than a screen can show.
+- **Autopilot:** one flight planner for Shuffle, Homing and demo mode (D-012). Flights ease out and back with a swing around the target; reduced motion or "skip animations" jumps straight there.
+- **Shuffle:** flies to a random color and reveals it on landing.
+- **Homing:** type any code or name and the camera flies to it, even outside what screens can show.
+- **Demo mode** (`#/demo`, also in the Help menu): a self-running tour of the seeded colors from the demo settings. The screen opens in the demo layout without changing the layout setting (picking a layout by hand wins), and the normal layout returns on leaving. The **recorder** saves the 3D view or the whole tab as WebM or MP4, entirely on the device (D-036).
+- **Engine:** `mix_lights` in the core (D-035); `gamutCloud` and `mixLights` WebAssembly exports, with matching stub versions and fixtures.
+- **Tutorial:** steps for Dive, Light Lab, Shuffle, Homing and demo mode. Steps now wait until their part of the screen exists, which matters for screens that load on demand.
+- Keyboard shortcuts cheat sheet lists the 3D keys.
+- Navigation includes Dive, Shuffle and Homing; Lobby cards for all four 3D tools are live.
+- **Tests:** 26 new unit and component tests (coordinates, camera rig, autopilot, demo runner, recorder formats, every 3D tool with a fake stage); browser tests for each 3D tool, and accessibility scans of the five new screens in every layout and scheme.
+
+### Changed (checkpoint 4)
+
+- The 3D tools load on demand, so startup stays about 95 KB of JavaScript (gzipped); `check-bundle-size.mjs` also limits the largest on-demand chunk to 300 KB (D-037). The 3D chunk is about 210 KB.
+- react-three-fiber is not used; three.js is driven directly (D-034 amends D-002).
+- The WebAssembly engine is built with a size-tuned profile and shrunk with `wasm-opt` (Binaryen, pinned and checksum-verified in CI), after the new engine calls took it 0.5 KB over its 150 KB budget.
+- Dive's chosen color keeps its exact OKLCH rather than a rounded hex.
+
+### Fixed (checkpoint 4)
+
+- The decision index was missing D-027 to D-033.
+
 ### Added (checkpoint 3: web shell)
 
 - **WebAssembly engine** (`chromatarium-wasm`): the color core and settings validator compiled for the browser, with a small JSON-envelope API (`{"ok":true,"value":…}` or `{"ok":false,"error":…,"issues":[…]}`) for analysis, OKLCH input, export, seeded random colors, WCAG 2 contrast, Chameleon themes, the color-plane image and every settings operation. Release builds are size-optimized.
