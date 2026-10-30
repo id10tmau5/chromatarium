@@ -107,6 +107,17 @@ impl Drop for Running {
     }
 }
 
+/// The address to connect to: a server listening on every interface
+/// (0.0.0.0) is reached through 127.0.0.1, because Windows refuses to
+/// connect to 0.0.0.0 itself.
+fn reachable(addr: SocketAddr) -> SocketAddr {
+    if addr.ip().is_unspecified() {
+        SocketAddr::new(std::net::Ipv4Addr::LOCALHOST.into(), addr.port())
+    } else {
+        addr
+    }
+}
+
 /// One raw HTTP/1.1 request.
 fn request(
     addr: SocketAddr,
@@ -115,7 +126,7 @@ fn request(
     headers: &[(&str, &str)],
     body: &str,
 ) -> (u16, String, String) {
-    let mut stream = TcpStream::connect(addr).unwrap();
+    let mut stream = TcpStream::connect(reachable(addr)).unwrap();
     let mut text = format!(
         "{method} {path} HTTP/1.1\r\nConnection: close\r\nContent-Length: {}\r\n",
         body.len()
@@ -373,7 +384,7 @@ fn a_slow_client_does_not_stall_others() {
     let server = Running::start("slow", &[]);
     let host = server.host();
     // Promise a body and never send it: this request's thread waits.
-    let mut slow = TcpStream::connect(server.app.addr()).unwrap();
+    let mut slow = TcpStream::connect(reachable(server.app.addr())).unwrap();
     let token = server.app.token().to_owned();
     let head = format!(
         "PUT /api/config HTTP/1.1\r\nHost: {host}\r\nX-Chromatarium-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n"
