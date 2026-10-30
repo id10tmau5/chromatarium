@@ -20,7 +20,7 @@
 
 Chromatarium is a suite of fast, private, accessible color tools that runs in any modern browser, as a single portable binary on your own machine, or in a container on your own server. Nothing is tracked, nothing leaves your device unless you say so, and every tool works with a keyboard and a screen reader.
 
-> **Status: v0.0.1 in progress, checkpoint 5 of 5 (in review).** The color engine, the `chromatarium` CLI (Command-Line Interface), the web app with its 3D tools, the portable app, the Docker image and the hosting configs all work. See [What works today](#what-works-today) and the [roadmap](docs/ROADMAP.md).
+> **Status: v0.0.1 released.** The color engine, the `chromatarium` CLI (Command-Line Interface), the web app with its 3D tools, the portable app, the Docker image and the hosting configs all work. See [What works today](#what-works-today) and the [roadmap](docs/ROADMAP.md).
 
 ---
 
@@ -75,7 +75,7 @@ Across every tool:
 
 ## What works today
 
-| Area | Status in checkpoint 5 |
+| Area | Status in v0.0.1 |
 |---|---|
 | `chromatarium` CLI | ✅ `convert`, `name`, `swatch`, `opposite`, `inverse`, `random`, `config`; text, Markdown and JSON output; safe file export |
 | Color engine (`chromatarium-core`) | ✅ Parsing of hex, `rgb()`, `hsl()`, `oklch()`, `oklab()`, `color(display-p3)`, ANSI and CSS names; every conversion; gamut mapping; ΔE OK and CIEDE2000; nearest ANSI and CSS name; descriptive names; opposite and inverse; seeded random colors |

@@ -22,7 +22,11 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 ## [Unreleased]
 
-Work toward **0.0.1**.
+Nothing yet.
+
+## [0.0.1] - 2026-10-30
+
+The first release: the color engine and CLI, the web app with its 3D tools, the portable app, the Docker image, and hosting configs, built in five checkpoints.
 
 ### Added (checkpoint 5: runtimes)
 
@@ -150,4 +154,5 @@ Work toward **0.0.1**.
 - Workflows run with read-only `GITHUB_TOKEN` permissions by default and pass untrusted values through environment variables rather than inline expressions.
 - Checkpoint 2: parsers fuzzed and property-tested to never panic; settings files size-limited and screened for prototype-pollution keys; CLI file writes refuse symlinks and folders, and never clobber existing files without `--force`.
 
-[Unreleased]: https://github.com/id10tmau5/chromatarium/commits/main
+[Unreleased]: https://github.com/id10tmau5/chromatarium/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/id10tmau5/chromatarium/releases/tag/v0.0.1
