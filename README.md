@@ -154,6 +154,8 @@ The same app ships five ways:
 
 **Hosting:** see [deploy/README.md](deploy/README.md).
 
+**Step by step for every environment** (Windows, macOS, Linux, Docker, Cloudflare Pages, Netlify, Vercel, GitHub Pages, from source), both while the repository is private and once it's public: [docs/RUNNING.md](docs/RUNNING.md).
+
 ## Browser support
 
 The last two versions of each browser are supported. Some features depend on what the browser offers; when one is missing, Chromatarium falls back gracefully instead of breaking.
