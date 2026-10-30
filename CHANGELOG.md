@@ -22,7 +22,9 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- `docs/RUNNING.md`: step-by-step instructions for every way to run Chromatarium (Windows, macOS, Linux, Docker, Cloudflare Pages, Netlify, Vercel, GitHub Pages, from source), for both a private and a public repository.
 
 ## [0.0.1] - 2026-10-30
 

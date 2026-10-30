@@ -5,7 +5,7 @@
   Version:          0.0.1
   Description:      Index of the project documentation in docs/.
   Requirements:     None
-  Associated Files: ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, STYLE-GUIDE.md
+  Associated Files: ARCHITECTURE.md, ROADMAP.md, DECISIONS.md, STYLE-GUIDE.md, RUNNING.md
   SPDX-License-Identifier: AGPL-3.0-or-later
   ==============================================================================
 -->
@@ -14,6 +14,7 @@
 
 | Document | Read it to learn |
 |---|---|
+| [RUNNING.md](RUNNING.md) | How to run Chromatarium in every environment, while the repository is private and once it's public |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the pieces fit: crates, packages, runtimes, config, security, performance |
 | [ROADMAP.md](ROADMAP.md) | What each release delivers and where v0.0.1 stands |
 | [DECISIONS.md](DECISIONS.md) | Why things are the way they are (numbered decisions, D-001 onward) |
