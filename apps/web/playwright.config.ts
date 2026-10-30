@@ -15,13 +15,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /** Browsers to run, from E2E_BROWSERS (comma-separated) or all three. */
-const ALL = {
-  chromium: devices['Desktop Chrome'],
-  // Headless Firefox on a GPU-less CI runner turns WebGL off; software
-  // rendering is fine for tests, so force it on to cover the 3D tools.
-  firefox: { ...devices['Desktop Firefox'], launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disabled': false } } },
-  webkit: devices['Desktop Safari'],
-} as const;
+const ALL = { chromium: devices['Desktop Chrome'], firefox: devices['Desktop Firefox'], webkit: devices['Desktop Safari'] } as const;
 const wanted = (process.env['E2E_BROWSERS'] ?? 'chromium,firefox,webkit').split(',').map((s) => s.trim());
 const projects = Object.entries(ALL)
   .filter(([name]) => wanted.includes(name))
