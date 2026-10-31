@@ -1,7 +1,7 @@
 // =============================================================================
 // Name:             security-report.test.mjs
 // Author:           Rocky Cooper (id10tmau5)
-// Version:          0.0.1
+// Version:          0.1.0
 // Description:      Tests for the security report: GitHub's fingerprint and
 //                   severity rules, SARIF reading, accepted findings, the
 //                   issue plan, the gate, text output, and the GitHub calls
@@ -180,6 +180,14 @@ describe('readSarif', () => {
     expect(first.findings[0]).toMatchObject({ tool: 'codeql', severity: 'high', path: 'src/a.ts', line: 2 });
     expect(first.findings[0]?.fingerprint).toMatch(/^[0-9a-f]{16}$/);
     expect(first.selfCheck).toEqual({ compared: 1, matched: 1 });
+  });
+
+  it("doesn't self-check a dependency scanner's own fingerprints", () => {
+    // OSV-Scanner results have no line region and carry its own fingerprint.
+    const osv = { ruleId: 'GHSA-2', message: { text: 'vulnerable' }, locations: [{ physicalLocation: { artifactLocation: { uri: 'src/a.ts' } } }], partialFingerprints: { primaryLocationLineHash: 'osv-own-hash' } };
+    const { findings, selfCheck } = readSarif([sarif('osv-scanner', [osv])], { root: ROOT, readFile });
+    expect(findings).toHaveLength(1);
+    expect(selfCheck).toEqual({ compared: 0, matched: 0 });
   });
 
   it('keeps a fingerprint when the code moves down the file', () => {
