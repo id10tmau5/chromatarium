@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             CHANGELOG.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      Human-readable history of every notable change, newest
                     first. Format follows Keep a Changelog 1.1.0 and the
                     project uses Semantic Versioning (three-part versions).
@@ -24,6 +24,7 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 ### Added
 
+- `docs/PLAN-0.1.0.md`: the plan for 0.1.0 "Mix" (Mirror; Dive's Slice, Breed and Paint Table modes; Showroom), with the choices made: Kubelka–Munk paint mixing plus a simple "Filters" model, six physical materials plus glow and neon, seeded Breed mutation off by default, and CLI parity.
 - `docs/RUNNING.md`: step-by-step instructions for every way to run Chromatarium (Windows, macOS, Linux, Docker, Cloudflare Pages, Netlify, Vercel, GitHub Pages, from source), for both a private and a public repository.
 
 ## [0.0.1] - 2026-10-30

@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             RUNNING.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      Step-by-step instructions for running Chromatarium in
                     every supported environment: Windows, macOS, Linux,
                     Docker, Cloudflare Pages, Netlify, Vercel, GitHub Pages
