@@ -16,6 +16,14 @@
       "reason": "By design: the security report writes its own summary, built from SARIF and GitHub API data, to the Actions step summary and its artifact folder. Paths are fixed by the workflow, and every untrusted value is escaped for Markdown first (cell()).",
       "acceptedBy": "Claude, approved by id10tmau5",
       "expires": "2027-04-28"
+    },
+    {
+      "fingerprint": "68f57d034c601cbd",
+      "rule": "CVE-2026-118764 (GHSA-g3hv-75wg-m249)",
+      "file": "pnpm-lock.yaml (minimatch 3.1.5, via ESLint 9, eslint-plugin-jsx-a11y and eslint-plugin-react-hooks)",
+      "reason": "Development-only lint tooling that never ships in the app, and only ever matches this repository's own glob patterns, while the flaw needs attacker-supplied patterns. No fixed 3.x release exists, and forcing minimatch 11 breaks ESLint (different export shape). The 10.x copy is already pinned to the fixed 11.0.1 in pnpm-workspace.yaml. Recheck when ESLint or the plugins move off minimatch 3.",
+      "acceptedBy": "Claude, approved by id10tmau5 (2026-10-31)",
+      "expires": "2027-01-31"
     }
   ]
 }

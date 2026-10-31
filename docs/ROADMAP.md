@@ -2,11 +2,11 @@
   ==============================================================================
   Name:             ROADMAP.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      Planned releases and what each one delivers, plus the
-                    checkpoint plan and progress for v0.0.1.
+                    checkpoint plans and progress for v0.0.1 and v0.1.0.
   Requirements:     None
-  Associated Files: ARCHITECTURE.md, DECISIONS.md, ../CHANGELOG.md
+  Associated Files: ARCHITECTURE.md, DECISIONS.md, PLAN-0.1.0.md, ../CHANGELOG.md
   SPDX-License-Identifier: AGPL-3.0-or-later
   ==============================================================================
 -->
@@ -26,6 +26,18 @@ Built in five checkpoints. Each checkpoint is delivered as complete files plus a
 | 3 | Web shell | Core compiled to WebAssembly, Lobby, three layout shells and switcher, themes (light, dark, system, Chameleon), schema-driven settings editor with JSON review, 2D Picker (the accessible mode), output panel with copy and export (pulled forward), i18n, tutorial framework, browser and accessibility tests | ✅ Done |
 | 4 | Dive and autopilot | Dive (Fly mode) and Light Lab, autopilot engine with Shuffle and Homing, demo mode and recorder, WebGPU renderer with WebGL2 fallback | ✅ Done |
 | 5 | Runtimes and review | Portable binary, Docker image, GitHub Pages, Cloudflare, Netlify and Vercel configs, release workflow, full review pass | ✅ Done (v0.0.1) |
+
+## v0.1.0: Mix
+
+Planned in [PLAN-0.1.0.md](PLAN-0.1.0.md): Mirror, Dive's Slice, Breed and Paint Table modes, and Showroom, in five checkpoints.
+
+| # | Checkpoint | Contents | Status |
+|---|---|---|---|
+| 1 | Mirror | Mirror screen, engine call, CLI `mirror`, export report, tutorial step | ⏳ Next |
+| 2 | Slice and Breed | Both Dive modes, core `gamut_slice` and `breed`, CLI `breed`, 2D grid alternative | Planned |
+| 3 | Spectral core and Paint Table | Spectral module (Kubelka–Munk, illuminants, chromatic adaptation), Paint Table with Paint and Filters models, CLI `mix --paint` / `--filters` and `under` | Planned |
+| 4 | Showroom | Materials (six physical plus glow and neon), computed light sources, appearance panel | Planned |
+| 5 | Review and release | Full review, fixes, docs, `v0.1.0` tag | Planned |
 
 ## Later releases
 

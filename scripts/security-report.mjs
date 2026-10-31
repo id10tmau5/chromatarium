@@ -2,7 +2,7 @@
 // =============================================================================
 // Name:             security-report.mjs
 // Author:           Rocky Cooper (id10tmau5)
-// Version:          0.0.1
+// Version:          0.1.0
 // Description:      Code scanning for repositories without GitHub's Security
 //                   tab. Reads SARIF results from any scanner (CodeQL,
 //                   OSV-Scanner, ...), then: fingerprints each finding the
@@ -302,7 +302,11 @@ export function readSarif(documents, { root, readFile = (p) => readFileSync(p, '
         const line = physical?.region?.startLine ?? 1;
         const given = result.partialFingerprints?.primaryLocationLineHash;
         const computed = path ? hashesFor(path)?.get(line) : undefined;
-        if (given && computed) {
+        // Only line-based results are self-checked. Dependency scanners put
+        // their own fingerprint under the same key (OSV-Scanner: vulnerability
+        // ID + package + file, with no line region), so it never matches
+        // GitHub's line hash and says nothing about GitHub's algorithm.
+        if (given && computed && physical?.region) {
           selfCheck.compared++;
           selfCheck.matched += given === computed ? 1 : 0;
         }

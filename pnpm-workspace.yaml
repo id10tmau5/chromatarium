@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             pnpm-workspace.yaml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      pnpm workspace definition plus supply-chain hardening
 #                   settings for every JavaScript/TypeScript dependency.
 # Requirements:     pnpm 10.16 or newer (for minimumReleaseAge)
@@ -23,3 +23,13 @@ minimumReleaseAge: 4320
 # pnpm 10 blocks dependency install scripts by default (good). Any package
 # that genuinely needs one must be listed here explicitly, with a comment.
 onlyBuiltDependencies: []
+
+# Security overrides. Each pins a transitive dependency to its first fixed
+# version, and is removed once the packages that use it upgrade on their own.
+overrides:
+  # CVE-2026-118764 (GHSA-g3hv-75wg-m249): minimatch denial of service from
+  # crafted glob patterns, fixed in 11.0.1. typescript-eslint's 10.x copy
+  # moves to 11 (same API). ESLint's and its plugins' 3.x copy can't: 11
+  # changed the export shape and breaks them, and no 3.x fix exists (see
+  # .github/security-accepted.json).
+  "minimatch@>=10 <11.0.1": "11.0.1"

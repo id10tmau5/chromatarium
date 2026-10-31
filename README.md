@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             README.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      Front page of the Chromatarium repository: what it is,
                     what works today, how to run and build it, and where
                     everything else is documented.
