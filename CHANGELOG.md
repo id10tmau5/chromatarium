@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             CHANGELOG.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.1.0
+  Version:          0.1.1
   Description:      Human-readable history of every notable change, newest
                     first. Format follows Keep a Changelog 1.1.0 and the
                     project uses Semantic Versioning (three-part versions).
@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, **Fixed** and **Security**. Each v0.0.1 checkpoint is recorded as it lands so the history stays readable.
 
 ## [Unreleased]
+
+### Security
+
+- Dependabot #4 (critical, development only): `cross-spawn` command injection on Windows when spawning batch files. Pinned to the fixed 7.1.0 through a pnpm override.
+- Dependabot #2 (high) and #5 (moderate, both development only): two more `minimatch` 11.x flaws, quadratic compile time for long wildcard patterns and `minimatch.escape()` output not matching the literal input. The existing override now pins 11.0.8 instead of 11.0.1. The accepted 3.1.5 copy (ESLint) is outside both affected ranges.
 
 ### Added
 
