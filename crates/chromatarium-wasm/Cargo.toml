@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             Cargo.toml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Manifest for chromatarium-wasm: the WebAssembly bindings
 #                   the web app calls. A thin layer over chromatarium-core
 #                   and chromatarium-config; every value crosses the
@@ -24,7 +24,6 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 repository.workspace = true
-homepage.workspace = true
 
 [lib]
 # cdylib is the .wasm the browser loads; rlib lets native tests link it.

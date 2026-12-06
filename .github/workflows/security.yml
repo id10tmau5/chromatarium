@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             security.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Security scanning: CodeQL static analysis (workflows,
 #                   Rust, and JavaScript/TypeScript once the web app exists) and
 #                   OSV-Scanner for known vulnerabilities in every lockfile.
@@ -104,7 +104,7 @@ jobs:
           upload: ${{ needs.detect.outputs.code-scanning == 'true' && 'always' || 'never' }}
           output: sarif-out
       - name: Keep the results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sarif-codeql-${{ matrix.language }}
           path: sarif-out/*.sarif
@@ -152,7 +152,7 @@ jobs:
           sarif_file: osv.sarif
           category: osv-scanner
       - name: Keep the results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sarif-osv
           path: osv.sarif
@@ -182,7 +182,7 @@ jobs:
           # cache (it would look for pnpm, which this job doesn't install).
           package-manager-cache: false
       - name: Collect the results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: sarif-*
           path: sarif
@@ -217,7 +217,7 @@ jobs:
             --out-dir security-report
       - name: Keep the report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: security-report
           path: security-report

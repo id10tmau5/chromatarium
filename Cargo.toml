@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             Cargo.toml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Cargo workspace manifest for Chromatarium. Declares every
 #                   Rust crate in the repo, shared package metadata, shared
 #                   lint rules, and build profiles.
@@ -45,7 +45,6 @@ edition = "2024"
 rust-version = "1.85"                     # Oldest compiler that supports edition 2024
 authors = ["Rocky Cooper (id10tmau5)"]
 repository = "https://github.com/id10tmau5/chromatarium"
-homepage = "https://github.com/id10tmau5/chromatarium"
 
 # ------------------------------------------------------------------------------
 # Shared third-party dependency versions. Crates reference these with
