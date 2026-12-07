@@ -59,4 +59,4 @@ serde.workspace = true
 serde_json.workspace = true
 # Exact pin: the wasm-bindgen CLI used to generate the JavaScript glue must
 # be this same version, and the build script checks that it is.
-wasm-bindgen = "=0.2.129"
+wasm-bindgen = "=0.2.130"
