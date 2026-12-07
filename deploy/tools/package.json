@@ -4,6 +4,6 @@
   "description": "Cloudflare's wrangler CLI for .github/workflows/deploy.yml, pinned with a lockfile so every dependency is fixed and scanned. (Netlify and Vercel are deployed through their HTTP APIs instead: their CLIs pull in hundreds of packages with open advisories.) Not part of the pnpm workspace.",
   "license": "AGPL-3.0-or-later",
   "devDependencies": {
-    "wrangler": "4.153.0"
+    "wrangler": "4.171.0"
   }
 }
