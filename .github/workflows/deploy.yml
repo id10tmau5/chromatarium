@@ -109,7 +109,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # The default ref: main's current commit, checked above to be the one CI tested.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/web-build-setup
@@ -123,7 +123,7 @@ jobs:
         run: find apps/web/dist -name '*.map' -delete
       # Cloudflare, Netlify and Vercel read their header files from the site
       # folder; GitHub Pages ignores both.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: site
           path: apps/web/dist
@@ -136,14 +136,14 @@ jobs:
     if: needs.detect.outputs.cloudflare == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       # wrangler and everything it uses, exactly as locked (and scanned by
@@ -166,14 +166,14 @@ jobs:
     if: needs.detect.outputs.netlify == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Upload
@@ -191,14 +191,14 @@ jobs:
     if: needs.detect.outputs.vercel == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - name: Upload
@@ -226,7 +226,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site

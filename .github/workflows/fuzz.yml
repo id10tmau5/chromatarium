@@ -51,13 +51,13 @@ jobs:
           - crate: chromatarium-config
             target: parse_settings
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install nightly Rust (fuzzing needs sanitizer support)
         run: rustup toolchain install nightly --profile minimal
       - name: Install cargo-fuzz (prebuilt)
-        uses: taiki-e/install-action@86f7a0ffb25f40114606501a311ebcfaf882ea32 # v2.88.0
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-fuzz
       - name: Validate the requested duration
@@ -81,7 +81,7 @@ jobs:
         run: cargo +nightly fuzz run "$TARGET" -- -max_total_time="$SECONDS_TO_RUN"
       - name: Upload crashing inputs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: fuzz-artifacts-${{ matrix.target }}
           path: crates/${{ matrix.crate }}/fuzz/artifacts/
@@ -94,7 +94,7 @@ jobs:
     name: Exhaustive round-trip
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install pinned toolchain (from rust-toolchain.toml)
