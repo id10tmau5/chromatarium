@@ -53,7 +53,7 @@ jobs:
       languages: ${{ steps.langs.outputs.languages }}
       code-scanning: ${{ steps.probe.outputs.available }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - id: langs
@@ -90,7 +90,7 @@ jobs:
       matrix:
         language: ${{ fromJSON(needs.detect.outputs.languages) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@v4
@@ -104,7 +104,7 @@ jobs:
           upload: ${{ needs.detect.outputs.code-scanning == 'true' && 'always' || 'never' }}
           output: sarif-out
       - name: Keep the results
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sarif-codeql-${{ matrix.language }}
           path: sarif-out/*.sarif
@@ -123,7 +123,7 @@ jobs:
       contents: read
       security-events: write     # used only when code scanning is available
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Scan lockfiles
@@ -131,7 +131,7 @@ jobs:
         # Exit code 1 means "vulnerabilities found"; the report job decides
         # what that means, so the scan itself doesn't fail the job here.
         continue-on-error: true
-        uses: google/osv-scanner-action/osv-scanner-action@9a498708959aeaef5ef730655706c5a1df1edbc2 # v2.3.8
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
             --format=sarif
@@ -152,7 +152,7 @@ jobs:
           sarif_file: osv.sarif
           category: osv-scanner
       - name: Keep the results
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: sarif-osv
           path: osv.sarif
@@ -172,17 +172,17 @@ jobs:
       issues: write              # one tracking issue per finding
       pull-requests: write       # the sticky summary comment
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           # The script has no dependencies; skip setup-node's automatic pnpm
           # cache (it would look for pnpm, which this job doesn't install).
           package-manager-cache: false
       - name: Collect the results
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: sarif-*
           path: sarif
@@ -217,7 +217,7 @@ jobs:
             --out-dir security-report
       - name: Keep the report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: security-report
           path: security-report
