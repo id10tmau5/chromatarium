@@ -148,7 +148,7 @@ That appends a line like:
 Signed-off-by: Your Name <you@example.com>
 ```
 
-The name and email must match the commit author. CI checks every commit in the pull request. To fix a missing sign-off on your last commit, run `git commit --amend -s --no-edit` and force-push; for several commits, run `git rebase --signoff main`.
+The name and email must match the commit author. CI checks every commit in the pull request. The one exception is Dependabot: on pull requests it opens, its own commits are skipped, because a bot can't certify the DCO. The maintainer reviews those updates before merging, and any other commit pushed to such a branch is still checked. To fix a missing sign-off on your last commit, run `git commit --amend -s --no-edit` and force-push; for several commits, run `git rebase --signoff main`.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, with an optional scope such as `core`, `cli`, `web` or `docs`.
 

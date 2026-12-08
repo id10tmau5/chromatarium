@@ -238,4 +238,9 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Dependabot's bot can't sign off. On pull requests Dependabot
+          # opened (the PR author can't be faked, unlike a commit's author
+          # email), its own commits are skipped; anything else pushed to
+          # the branch is still checked.
+          DCO_EXEMPT_EMAIL: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '49699333+dependabot[bot]@users.noreply.github.com' || '' }}
         run: bash scripts/check-dco.sh "$BASE_SHA" "$HEAD_SHA"
