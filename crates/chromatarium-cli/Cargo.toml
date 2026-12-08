@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             Cargo.toml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Manifest for chromatarium-cli, the `chromatarium`
 #                   terminal tool: convert, name, swatch, opposite, inverse,
 #                   random and config commands on top of chromatarium-core
@@ -24,7 +24,6 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 repository.workspace = true
-homepage.workspace = true
 
 # The installed command is `chromatarium`, not `chromatarium-cli`.
 [[bin]]

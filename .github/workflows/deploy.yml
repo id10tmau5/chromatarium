@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             deploy.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Publishes the web app to whichever hosts are set up,
 #                   after CI passes on main (or when started by hand). Each
 #                   host is optional and switches itself on:
@@ -123,7 +123,7 @@ jobs:
         run: find apps/web/dist -name '*.map' -delete
       # Cloudflare, Netlify and Vercel read their header files from the site
       # folder; GitHub Pages ignores both.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: site
           path: apps/web/dist
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: site
           path: site
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: site
           path: site
@@ -194,7 +194,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: site
           path: site
@@ -226,7 +226,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: site
           path: site

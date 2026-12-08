@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             Cargo.toml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Manifest for chromatarium-server, the portable app: one
 #                   binary with the web app built in, serving it on this
 #                   computer (127.0.0.1 by default) with full security
@@ -24,7 +24,6 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 repository.workspace = true
-homepage.workspace = true
 build = "build.rs"
 
 [lib]

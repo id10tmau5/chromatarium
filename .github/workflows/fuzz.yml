@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             fuzz.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Deep testing on a schedule: coverage-guided fuzzing of the
 #                   color parser and settings loader (nightly Rust +
 #                   cargo-fuzz), and the exhaustive every-8-bit-color
@@ -78,10 +78,17 @@ jobs:
         env:
           SECONDS_TO_RUN: ${{ steps.duration.outputs.seconds }}
           TARGET: ${{ matrix.target }}
-        run: cargo +nightly fuzz run "$TARGET" -- -max_total_time="$SECONDS_TO_RUN"
+        # Build for the runner's own platform. Without --target, cargo-fuzz
+        # builds for the platform it was itself compiled for, and the
+        # prebuilt copy cargo-binstall fetches is static musl, where
+        # AddressSanitizer can't run ("sanitizer is incompatible with
+        # statically linked libc").
+        run: |
+          host="$(rustc +nightly -vV | sed -n 's/^host: //p')"
+          cargo +nightly fuzz run "$TARGET" --target "$host" -- -max_total_time="$SECONDS_TO_RUN"
       - name: Upload crashing inputs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: fuzz-artifacts-${{ matrix.target }}
           path: crates/${{ matrix.crate }}/fuzz/artifacts/

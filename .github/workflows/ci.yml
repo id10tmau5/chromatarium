@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             ci.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Main CI workflow. Checks formatting, lints, tests on
 #                   Linux/Windows/macOS, docs, Rust supply chain (cargo-deny,
 #                   cargo-audit), file headers and DCO sign-offs, plus the web
@@ -167,7 +167,7 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit --audit-level high
       - name: Keep the build for the browser tests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: web-dist
           path: apps/web/dist
@@ -197,7 +197,7 @@ jobs:
       - name: Install (lockfile must match exactly)
         run: pnpm install --frozen-lockfile
       - name: Fetch the build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: web-dist
           path: apps/web/dist
@@ -212,7 +212,7 @@ jobs:
         run: pnpm e2e
       - name: Keep the report and screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: e2e-${{ matrix.browser }}
           path: |

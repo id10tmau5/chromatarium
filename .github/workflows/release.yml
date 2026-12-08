@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             release.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Publishes a release when a version tag (v1.2.3) is
 #                   pushed: builds the web app once with the real engine,
 #                   then the portable server (web app built in) for Linux
@@ -77,7 +77,7 @@ jobs:
         run: pnpm build
       - name: Performance budget
         run: pnpm check:bundle
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: web-dist
           path: apps/web/dist
@@ -121,7 +121,7 @@ jobs:
         if: matrix.target == 'aarch64-unknown-linux-musl'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
       - name: Fetch the web app
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: web-dist
           path: apps/web/dist
@@ -158,7 +158,7 @@ jobs:
             tar -czf "$name.tar.gz" "$name"
             echo "file=build/$name.tar.gz" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: archive-${{ matrix.target }}
           path: ${{ steps.package.outputs.file }}
@@ -166,7 +166,7 @@ jobs:
           retention-days: 7
       # The Docker image needs the bare Linux programs.
       - if: contains(matrix.target, 'linux')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: docker-${{ startsWith(matrix.target, 'x86_64') && 'amd64' || 'arm64' }}
           path: target/${{ matrix.target }}/release/chromatarium-server
@@ -186,7 +186,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: archive-*
           path: build/release
@@ -228,11 +228,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: docker-amd64
           path: build/docker/linux-amd64
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: docker-arm64
           path: build/docker/linux-arm64
