@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             dependabot.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.1.0
+# Version:          0.1.1
 # Description:      Dependabot schedule for Rust crates, npm/pnpm packages and
 #                   GitHub Actions. Minor and patch bumps are grouped into one
 #                   PR per ecosystem to keep the review queue short; major
@@ -41,6 +41,12 @@ updates:
       # arrive with a Node upgrade, not on their own.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Playwright 1.65.x bundles Firefox 159, whose content process crashes
+      # when axe and Playwright both read Element.ariaLabelledByElements
+      # (microsoft/playwright#43967). 1.64.1 is the last good release; drop
+      # this once a fixed 1.66 ships.
+      - dependency-name: "@playwright/test"
+        versions: ["1.65.x"]
 
   # The pinned deploy tool (wrangler), outside the pnpm workspace.
   - package-ecosystem: npm
