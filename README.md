@@ -201,7 +201,7 @@ Some tools are visual by nature (flying through 3D space, the Light Lab). Where 
 | Rust | 1.97.0 | Installed automatically by `rustup` from `rust-toolchain.toml` |
 | Node.js | 22.12+ | `.nvmrc` pins major version 22 (web app) |
 | pnpm | 10.16+ | Pinned in `package.json` via `packageManager` (web app) |
-| wasm-bindgen-cli | 0.2.129 exactly | `cargo install wasm-bindgen-cli --version 0.2.129 --locked` (web app's engine) |
+| wasm-bindgen-cli | 0.2.130 exactly | `cargo install wasm-bindgen-cli --version 0.2.130 --locked` (web app's engine) |
 | Git | Any recent | |
 
 ### Build and test the Rust workspace

@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             CONTRIBUTING.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      How to set up, write, test, sign off and submit changes to
                     Chromatarium.
   Requirements:     None
@@ -47,7 +47,7 @@ For the web app you also need Node.js 22.12+, pnpm 10.16+ and, to build the real
 ```bash
 corepack enable                                   # provides the pnpm version pinned in package.json
 pnpm install --frozen-lockfile
-cargo install wasm-bindgen-cli --version 0.2.129 --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 # Optional locally, required in CI: Binaryen's wasm-opt shrinks the engine
 # (https://github.com/WebAssembly/binaryen/releases; put its bin folder on PATH)
 pnpm build:wasm                                   # compiles the engine into packages/core-wasm/pkg

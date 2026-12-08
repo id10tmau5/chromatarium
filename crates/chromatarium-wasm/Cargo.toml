@@ -7,7 +7,7 @@
 #                   and chromatarium-config; every value crosses the
 #                   JavaScript boundary as a string, number or byte array.
 # Requirements:     Rust toolchain pinned in rust-toolchain.toml (with the
-#                   wasm32-unknown-unknown target), wasm-bindgen CLI 0.2.129
+#                   wasm32-unknown-unknown target), wasm-bindgen CLI 0.2.130
 # Associated Files: src/lib.rs, src/api.rs, src/envelope.rs, src/chameleon.rs,
 #                   src/plane.rs, src/fixtures.rs, examples/capture_fixtures.rs,
 #                   ../../packages/core-wasm/scripts/build.mjs
@@ -58,4 +58,4 @@ serde.workspace = true
 serde_json.workspace = true
 # Exact pin: the wasm-bindgen CLI used to generate the JavaScript glue must
 # be this same version, and the build script checks that it is.
-wasm-bindgen = "=0.2.129"
+wasm-bindgen = "=0.2.130"
