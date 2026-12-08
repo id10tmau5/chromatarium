@@ -1,13 +1,13 @@
 // =============================================================================
 // Name:             offline.spec.ts
 // Author:           Rocky Cooper (id10tmau5)
-// Version:          0.0.1
+// Version:          0.1.0
 // Description:      End-to-end test of offline support: after one visit the
 //                   service worker has stored the app, so it starts (and the
 //                   3D views load) with the network switched off. Also checks
 //                   the install manifest. Chromium only: Playwright's offline
 //                   switch doesn't reach service workers in the other two.
-// Requirements:     @playwright/test 1.63
+// Requirements:     @playwright/test 1.64
 // Associated Files: ../pwa/service-worker.js, ../src/pwa/register.ts,
 //                   ../public/manifest.webmanifest, ../vite.config.ts
 // SPDX-License-Identifier: AGPL-3.0-or-later

@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             CHANGELOG.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.1.1
+  Version:          0.1.2
   Description:      Human-readable history of every notable change, newest
                     first. Format follows Keep a Changelog 1.1.0 and the
                     project uses Semantic Versioning (three-part versions).
@@ -29,7 +29,7 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 ### Changed
 
-- Dependency updates, folded together from Dependabot PRs #15–#20 and checked as one: three 0.187, Vite 8.4, Vitest 5.1, typescript-eslint 8.74, jsdom 31, @testing-library/jest-dom 8 and other minor updates; clap 4.6.10, flate2 1.1.11, wasm-bindgen 0.2.130 (crate and CLI together); wrangler 4.171.0; GitHub Actions checkout 7, setup-node 7, upload-artifact 7, download-artifact 8, pnpm/action-setup 6.1.1, OSV-Scanner 2.7.1, install-action 2.90.13. Playwright stays on 1.63 for now: 1.65's Firefox crashed during the accessibility scans in CI.
+- Dependency updates, folded together from Dependabot PRs #15–#20 and checked as one: three 0.187, Vite 8.4, Vitest 5.1, typescript-eslint 8.74, jsdom 31, @testing-library/jest-dom 8 and other minor updates; clap 4.6.10, flate2 1.1.11, wasm-bindgen 0.2.130 (crate and CLI together); wrangler 4.171.0; GitHub Actions checkout 7, setup-node 7, upload-artifact 7, download-artifact 8, pnpm/action-setup 6.1.1, OSV-Scanner 2.7.1, install-action 2.90.14; `@types/node` 22.20.7. Playwright goes to 1.64.1, the newest release that works: 1.65.x bundles Firefox 159, which crashes during the accessibility scans (microsoft/playwright#43967), so Dependabot skips 1.65.x until a fixed release ships.
 - Dependabot no longer proposes `@types/node` majors on their own; they follow the Node.js version in `.nvmrc`.
 - The DCO check skips Dependabot's own commits on pull requests Dependabot opened (its bot can't sign off). Everything else, including other commits pushed to those branches, is still checked.
 - The redundant `homepage` field (same URL as `repository`) is gone from the Rust manifests.

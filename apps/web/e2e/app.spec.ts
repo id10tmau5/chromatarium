@@ -1,14 +1,14 @@
 // =============================================================================
 // Name:             app.spec.ts
 // Author:           Rocky Cooper (id10tmau5)
-// Version:          0.0.1
+// Version:          0.1.0
 // Description:      End-to-end tests of the built app: startup with no
 //                   console errors or CSP violations, navigation, layout
 //                   switching, typing a color, the JSON settings review, the
 //                   tutorial, and an axe accessibility scan of every screen in
 //                   every layout and scheme. Saves a screenshot of each
 //                   combination to test-results/screens for visual review.
-// Requirements:     @playwright/test 1.63, @axe-core/playwright 4.14
+// Requirements:     @playwright/test 1.64, @axe-core/playwright 4.14
 // Associated Files: ../playwright.config.ts, ../src/app/App.tsx
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // =============================================================================
