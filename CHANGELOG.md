@@ -22,23 +22,28 @@ Entries are grouped under **Added**, **Changed**, **Deprecated**, **Removed**, *
 
 ## [Unreleased]
 
-### Security
-
-- Dependabot #4 (critical, development only): `cross-spawn` command injection on Windows when spawning batch files. Pinned to the fixed 7.1.0 through a pnpm override.
-- Dependabot #2 (high) and #5 (moderate, both development only): two more `minimatch` 11.x flaws, quadratic compile time for long wildcard patterns and `minimatch.escape()` output not matching the literal input. The existing override now pins 11.0.8 instead of 11.0.1. The accepted 3.1.5 copy (ESLint) is outside both affected ranges.
-
 ### Added
 
 - `docs/PLAN-0.1.0.md`: the plan for 0.1.0 "Mix" (Mirror; Dive's Slice, Breed and Paint Table modes; Showroom), with the choices made: Kubelka–Munk paint mixing plus a simple "Filters" model, six physical materials plus glow and neon, seeded Breed mutation off by default, and CLI parity.
 - `docs/RUNNING.md`: step-by-step instructions for every way to run Chromatarium (Windows, macOS, Linux, Docker, Cloudflare Pages, Netlify, Vercel, GitHub Pages, from source), for both a private and a public repository.
 
+### Changed
+
+- Dependency updates, folded together from Dependabot PRs #15–#20 and checked as one: three 0.187, Vite 8.4, Vitest 5.1, typescript-eslint 8.74, jsdom 31, @testing-library/jest-dom 8 and other minor updates; clap 4.6.10, flate2 1.1.11, wasm-bindgen 0.2.130 (crate and CLI together); wrangler 4.171.0; GitHub Actions checkout 7, setup-node 7, upload-artifact 7, download-artifact 8, pnpm/action-setup 6.1.1, OSV-Scanner 2.7.1, install-action 2.90.13. Playwright stays on 1.63 for now: 1.65's Firefox crashed during the accessibility scans in CI.
+- Dependabot no longer proposes `@types/node` majors on their own; they follow the Node.js version in `.nvmrc`.
+- The DCO check skips Dependabot's own commits on pull requests Dependabot opened (its bot can't sign off). Everything else, including other commits pushed to those branches, is still checked.
+- The redundant `homepage` field (same URL as `repository`) is gone from the Rust manifests.
+
 ### Fixed
 
+- The weekly Fuzz workflow builds the fuzz targets for the runner's own platform. It had failed on every run since it was added: the prebuilt cargo-fuzz is a static musl build, and it defaulted to building for musl, where AddressSanitizer can't run.
 - The security report's fingerprint self-check no longer compares OSV-Scanner's own dependency fingerprints with GitHub's line hash (it always reported a mismatch for dependency findings).
 
 ### Security
 
-- minimatch CVE-2026-118764 (GHSA-g3hv-75wg-m249), disclosed after 0.0.1: typescript-eslint's copy is pinned to the fixed 11.0.1; the 3.1.5 copy used by ESLint and its plugins (development only, no fixed 3.x) is accepted until 2027-01-31.
+- `serde_json` 1.0.157: RUSTSEC-2026-0649, -0650 and -0659 (skipped validation for `RawValue` from a map, stack overflow on deeply nested input, non-UTF-8 error text). It parses the settings file and the portable server's save requests, so this one reaches the shipped app.
+- `cross-spawn` (development only) pinned to 7.1.1: Dependabot #4 (critical, command injection on Windows when spawning batch files, fixed in 7.1.0) and GHSA-w3gc-668g-rf8f (high, the same when the command isn't a plain program name, fixed in 7.1.1).
+- `minimatch` (development only): CVE-2026-118764 (GHSA-g3hv-75wg-m249), disclosed after 0.0.1, plus Dependabot #2 (high), #5 (moderate) and #6 (low). typescript-eslint's 11.x copy is pinned to 11.0.10; the 3.1.5 copy used by ESLint and its plugins (no fixed 3.x) is accepted until 2027-01-31 and sits outside the later advisories' ranges.
 
 ## [0.0.1] - 2026-10-30
 

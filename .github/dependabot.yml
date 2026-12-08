@@ -1,7 +1,7 @@
 # ==============================================================================
 # Name:             dependabot.yml
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Dependabot schedule for Rust crates, npm/pnpm packages and
 #                   GitHub Actions. Minor and patch bumps are grouped into one
 #                   PR per ecosystem to keep the review queue short; major
@@ -36,6 +36,11 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # @types/node follows the Node.js version in .nvmrc (22): its majors
+      # arrive with a Node upgrade, not on their own.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   # The pinned deploy tool (wrangler), outside the pnpm workspace.
   - package-ecosystem: npm

@@ -2,7 +2,7 @@
   ==============================================================================
   Name:             CONTRIBUTING.md
   Author:           Rocky Cooper (id10tmau5)
-  Version:          0.0.1
+  Version:          0.1.0
   Description:      How to set up, write, test, sign off and submit changes to
                     Chromatarium.
   Requirements:     None
@@ -47,7 +47,7 @@ For the web app you also need Node.js 22.12+, pnpm 10.16+ and, to build the real
 ```bash
 corepack enable                                   # provides the pnpm version pinned in package.json
 pnpm install --frozen-lockfile
-cargo install wasm-bindgen-cli --version 0.2.129 --locked
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
 # Optional locally, required in CI: Binaryen's wasm-opt shrinks the engine
 # (https://github.com/WebAssembly/binaryen/releases; put its bin folder on PATH)
 pnpm build:wasm                                   # compiles the engine into packages/core-wasm/pkg
@@ -148,7 +148,7 @@ That appends a line like:
 Signed-off-by: Your Name <you@example.com>
 ```
 
-The name and email must match the commit author. CI checks every commit in the pull request. To fix a missing sign-off on your last commit, run `git commit --amend -s --no-edit` and force-push; for several commits, run `git rebase --signoff main`.
+The name and email must match the commit author. CI checks every commit in the pull request. The one exception is Dependabot: on pull requests it opens, its own commits are skipped, because a bot can't certify the DCO. The maintainer reviews those updates before merging, and any other commit pushed to such a branch is still checked. To fix a missing sign-off on your last commit, run `git commit --amend -s --no-edit` and force-push; for several commits, run `git rebase --signoff main`.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/): `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, with an optional scope such as `core`, `cli`, `web` or `docs`.
 

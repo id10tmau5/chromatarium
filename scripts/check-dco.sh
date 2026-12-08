@@ -2,11 +2,14 @@
 # ==============================================================================
 # Name:             check-dco.sh
 # Author:           Rocky Cooper (id10tmau5)
-# Version:          0.0.1
+# Version:          0.1.0
 # Description:      Verifies the Developer Certificate of Origin sign-off on
 #                   every non-merge commit in a range: each commit must have
 #                   a "Signed-off-by:" line whose email matches the commit
-#                   author's email.
+#                   author's email. Commits whose author email equals
+#                   $DCO_EXEMPT_EMAIL are skipped (CI sets it only on
+#                   pull requests opened by Dependabot, whose bot can't
+#                   sign off; anyone else's commits there are still checked).
 # Requirements:     Bash 4+, Git
 # Associated Files: ../CONTRIBUTING.md, ../.github/workflows/ci.yml,
 #                   ../docs/DECISIONS.md (D-013)
@@ -21,6 +24,9 @@
 #   0  every commit in base..head is signed off correctly
 #   1  at least one commit is missing a matching sign-off
 #   2  usage error (wrong arguments, unknown refs, not a Git repository)
+#
+# Environment:
+#   DCO_EXEMPT_EMAIL  optional author email whose commits are skipped
 
 set -euo pipefail
 
@@ -29,6 +35,10 @@ BASE_REF=""
 HEAD_REF=""
 CHECKED=0
 FAILED=0
+SKIPPED=0
+# Author email exempt from the check (empty: none). See the header.
+EXEMPT_EMAIL="${DCO_EXEMPT_EMAIL:-}"
+
 
 # ---- Functions ---------------------------------------------------------------
 
@@ -93,6 +103,11 @@ check_commit() {
     email="$(git log -1 --format='%ae' "$commit")"
     subject="$(git log -1 --format='%s' "$commit")"
     short="$(git rev-parse --short "$commit")"
+    if [[ -n "$EXEMPT_EMAIL" && "${email,,}" == "${EXEMPT_EMAIL,,}" ]]; then
+        echo "skip  ${short} ${subject} (exempt author ${email})"
+        SKIPPED=$((SKIPPED + 1))
+        return 0
+    fi
     CHECKED=$((CHECKED + 1))
     if has_matching_signoff "$commit" "$email"; then
         echo "ok    ${short} ${subject}"
@@ -118,7 +133,7 @@ run_checks() {
 
 # Prints the summary and exits with the right status code.
 print_summary_and_exit() {
-    echo "check-dco: ${CHECKED} commit(s) checked, ${FAILED} missing sign-off"
+    echo "check-dco: ${CHECKED} commit(s) checked, ${SKIPPED} exempt, ${FAILED} missing sign-off"
     ((FAILED == 0)) || exit 1
     exit 0
 }
